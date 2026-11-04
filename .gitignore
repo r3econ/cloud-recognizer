@@ -1,0 +1,28 @@
+# Python
+training/.venv/
+training/data/
+training/artifacts/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Xcode / SwiftPM
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/build/
+android/local.properties
+android/.kotlin/
+
+# Tooling
+.superpowers/
+.claude/settings.local.json

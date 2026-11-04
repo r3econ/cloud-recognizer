@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudrec"
+version = "1.0.0"
+description = "Training pipeline and reference implementation for the on-device cloud recognizer"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "tensorflow==2.21.0",
+    "ai-edge-litert==2.3.0",
+    "pillow==13.0.0",
+    "numpy==2.5.4",
+    "imagehash==4.3.2",
+    "scikit-learn==1.9.1",
+    "matplotlib==3.11.2",
+    "requests==2.34.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools]
+packages = ["cloudrec"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
