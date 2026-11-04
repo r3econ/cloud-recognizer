@@ -28,6 +28,74 @@ def cmd_prepare(args) -> None:
     print(f"prepared {len(rows)} images into {PREPARED_DIR}")
 
 
+ARTIFACTS_DIR = REPO_ROOT / "training" / "artifacts"
+
+
+def cmd_train(args) -> None:
+    from .train import train
+    result = train(PREPARED_DIR / "manifest.csv", PREPARED_DIR, ARTIFACTS_DIR)
+    print(f"saved model to {result.saved_model_dir} ({len(result.labels)} labels)")
+
+
+def cmd_export(args) -> None:
+    import shutil
+    from .export import export_tflite
+    path = export_tflite(ARTIFACTS_DIR / "saved_model", MODEL_DIR / "cloud_classifier.tflite")
+    shutil.copy(ARTIFACTS_DIR / "labels.json", MODEL_DIR / "labels.json")
+    print(f"wrote {path} ({path.stat().st_size / 1024 / 1024:.2f} MiB)")
+
+
+def cmd_evaluate(args) -> None:
+    from dataclasses import replace
+    from .config import load_config
+    from .evaluate import evaluate, metrics, pick_threshold, threshold_table, write_report
+    config_path = MODEL_DIR / "recognizer_config.json"
+    sources = (MODEL_DIR / "cloud_classifier.tflite", MODEL_DIR / "labels.json", PREPARED_DIR / "manifest.csv",
+               PREPARED_DIR)
+    # pick the threshold on val, report on test, so the test numbers stay unbiased
+    threshold = pick_threshold(threshold_table(evaluate(*sources, split="val"), load_config(config_path)))
+    config = replace(load_config(config_path), min_confidence=threshold)
+    save_config(config, config_path)
+    test = evaluate(*sources, split="test")
+    m = metrics(test)
+    write_report(m, threshold_table(test, config), MODEL_DIR / "eval", chosen_threshold=threshold)
+    print(f"test top-1 {m['top1']:.1%}, top-3 {m['top3']:.1%}; minConfidence = {threshold}")
+
+
+def cmd_fixtures(args) -> None:
+    from .config import load_config
+    from .fixtures import make_image_fixtures
+    from .labels import read_labels
+    from .prepare import read_manifest
+    from .tflite_runner import TFLiteClassifier
+    make_image_fixtures(read_manifest(PREPARED_DIR / "manifest.csv"), PREPARED_DIR,
+                        TFLiteClassifier(MODEL_DIR / "cloud_classifier.tflite"), read_labels(MODEL_DIR / "labels.json"),
+                        load_config(MODEL_DIR / "recognizer_config.json"), MODEL_DIR / "fixtures")
+    print(f"wrote image and tensor fixtures to {MODEL_DIR / 'fixtures'}")
+
+
+def cmd_card(args) -> None:
+    import json
+    from .config import load_config
+    from .model_card import render_model_card
+    labels_doc = json.loads((MODEL_DIR / "labels.json").read_text())
+    globe_path = MODEL_DIR / "eval" / "globe.json"
+    card = render_model_card(json.loads((PREPARED_DIR / "prepare_report.json").read_text()),
+                             json.loads((MODEL_DIR / "eval" / "metrics.json").read_text()),
+                             json.loads(globe_path.read_text()) if globe_path.exists() else None,
+                             labels_doc["labels"], load_config(MODEL_DIR / "recognizer_config.json"),
+                             labels_doc["modelVersion"])
+    (MODEL_DIR / "MODEL_CARD.md").write_text(card)
+    print(f"wrote {MODEL_DIR / 'MODEL_CARD.md'}")
+
+
+def cmd_globe_eval(args) -> None:
+    from .globe_eval import run_globe_eval, write_globe_report
+    result = run_globe_eval(MODEL_DIR, DATA_DIR / "globe")
+    write_globe_report(result, MODEL_DIR / "eval")
+    print(f"GLOBE: {result['n']} photos, hit rate {result['hit_rate']:.1%}")
+
+
 def cmd_contract(args) -> None:
     labels, config = list(ALL_LABELS), RecognizerConfig()
     write_labels(labels, MODEL_DIR / "labels.json")
@@ -46,6 +114,16 @@ def main() -> None:
     prepare_parser = commands.add_parser("prepare", help="normalize raw data into training/data/prepared")
     prepare_parser.add_argument("--no-ccsn", action="store_true", help="leave CCSN out (drops the contrail class)")
     prepare_parser.set_defaults(func=cmd_prepare)
+    commands.add_parser("train", help="fine-tune the model into training/artifacts").set_defaults(func=cmd_train)
+    commands.add_parser("export", help="convert the trained model to model/cloud_classifier.tflite") \
+        .set_defaults(func=cmd_export)
+    commands.add_parser("evaluate", help="pick minConfidence on val, report on test") \
+        .set_defaults(func=cmd_evaluate)
+    commands.add_parser("globe-eval", help="check the model on NASA GLOBE phone photos") \
+        .set_defaults(func=cmd_globe_eval)
+    commands.add_parser("fixtures", help="write image and tensor parity fixtures") \
+        .set_defaults(func=cmd_fixtures)
+    commands.add_parser("card", help="write model/MODEL_CARD.md").set_defaults(func=cmd_card)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     args = parser.parse_args()
     args.func(args)
