@@ -1,0 +1,8 @@
+{
+  "inputSize": 224,
+  "minConfidence": 0.4,
+  "minMeanBrightness": 12.0,
+  "smoothingWindowSeconds": 1.0,
+  "maxFramesPerSecond": 5.0,
+  "topK": 3
+}

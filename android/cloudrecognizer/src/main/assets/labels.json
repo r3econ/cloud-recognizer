@@ -1,0 +1,18 @@
+{
+  "modelVersion": "1.0.0",
+  "labels": [
+    "altocumulus",
+    "altostratus",
+    "cirrocumulus",
+    "cirrostratus",
+    "cirrus",
+    "clear_sky",
+    "contrail",
+    "cumulonimbus",
+    "cumulus",
+    "nimbostratus",
+    "not_sky",
+    "stratocumulus",
+    "stratus"
+  ]
+}

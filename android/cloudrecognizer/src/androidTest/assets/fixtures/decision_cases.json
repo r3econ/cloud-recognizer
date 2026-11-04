@@ -1,0 +1,299 @@
+{
+  "labels": [
+    "altocumulus",
+    "altostratus",
+    "cirrocumulus",
+    "cirrostratus",
+    "cirrus",
+    "clear_sky",
+    "contrail",
+    "cumulonimbus",
+    "cumulus",
+    "nimbostratus",
+    "not_sky",
+    "stratocumulus",
+    "stratus"
+  ],
+  "config": {
+    "inputSize": 224,
+    "minConfidence": 0.4,
+    "minMeanBrightness": 12.0,
+    "smoothingWindowSeconds": 1.0,
+    "maxFramesPerSecond": 5.0,
+    "topK": 3
+  },
+  "cases": [
+    {
+      "name": "cloud_top3_sorted",
+      "probabilities": [
+        0.10000000149011612,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6000000238418579,
+        0.0,
+        0.10000000149011612,
+        0.20000000298023224,
+        0.0
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "cloud",
+        "predictions": [
+          {
+            "label": "cumulus",
+            "confidence": 0.6000000238418579
+          },
+          {
+            "label": "stratocumulus",
+            "confidence": 0.20000000298023224
+          },
+          {
+            "label": "altocumulus",
+            "confidence": 0.10000000149011612
+          }
+        ]
+      }
+    },
+    {
+      "name": "low_confidence_is_not_sky",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.3199999928474426,
+        0.0,
+        0.0,
+        0.0,
+        0.3499999940395355,
+        0.0,
+        0.0,
+        0.0,
+        0.33000001311302185
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "not_sky",
+        "predictions": []
+      }
+    },
+    {
+      "name": "threshold_is_inclusive",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.30000001192092896,
+        0.0,
+        0.0,
+        0.0,
+        0.4000000059604645,
+        0.0,
+        0.0,
+        0.0,
+        0.30000001192092896
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "cloud",
+        "predictions": [
+          {
+            "label": "cumulus",
+            "confidence": 0.4000000059604645
+          },
+          {
+            "label": "cirrus",
+            "confidence": 0.30000001192092896
+          },
+          {
+            "label": "stratus",
+            "confidence": 0.30000001192092896
+          }
+        ]
+      }
+    },
+    {
+      "name": "not_sky_on_top",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.44999998807907104,
+        0.0,
+        0.5,
+        0.0,
+        0.05000000074505806
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "not_sky",
+        "predictions": []
+      }
+    },
+    {
+      "name": "clear_sky",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.30000001192092896,
+        0.699999988079071,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "clear_sky",
+        "predictions": []
+      }
+    },
+    {
+      "name": "dark_frame_is_not_sky",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8999999761581421,
+        0.0,
+        0.0,
+        0.0,
+        0.10000000149011612
+      ],
+      "meanBrightness": 11.9,
+      "expected": {
+        "state": "not_sky",
+        "predictions": []
+      }
+    },
+    {
+      "name": "brightness_threshold_is_inclusive",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8999999761581421,
+        0.0,
+        0.0,
+        0.0,
+        0.10000000149011612
+      ],
+      "meanBrightness": 12.0,
+      "expected": {
+        "state": "cloud",
+        "predictions": [
+          {
+            "label": "cumulus",
+            "confidence": 0.8999999761581421
+          },
+          {
+            "label": "stratus",
+            "confidence": 0.10000000149011612
+          },
+          {
+            "label": "altocumulus",
+            "confidence": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "ties_prefer_lower_index",
+      "probabilities": [
+        0.44999998807907104,
+        0.0,
+        0.0,
+        0.0,
+        0.44999998807907104,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.10000000149011612
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "cloud",
+        "predictions": [
+          {
+            "label": "altocumulus",
+            "confidence": 0.44999998807907104
+          },
+          {
+            "label": "cirrus",
+            "confidence": 0.44999998807907104
+          },
+          {
+            "label": "stratus",
+            "confidence": 0.10000000149011612
+          }
+        ]
+      }
+    },
+    {
+      "name": "special_labels_excluded",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.30000001192092896,
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        0.15000000596046448,
+        0.0,
+        0.05000000074505806
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "cloud",
+        "predictions": [
+          {
+            "label": "cumulus",
+            "confidence": 0.5
+          },
+          {
+            "label": "stratus",
+            "confidence": 0.05000000074505806
+          },
+          {
+            "label": "altocumulus",
+            "confidence": 0.0
+          }
+        ]
+      }
+    }
+  ]
+}
