@@ -42,3 +42,28 @@ Held-out test photos: 692
 | 0.70 | 26.5% | 78.1% | 100.0% |
 
 ![Confusion matrix](confusion_matrix.png)
+
+## Phone photos (GLOBE)
+
+495 NASA GLOBE citizen phone photos (5 could not be downloaded or read). GLOBE's labels merge some types, so an answer counts as right when it falls in any group the volunteers picked. Nimbostratus has no GLOBE group and can't be scored.
+
+- Hit rate: 29.3%
+- Answered "Point at the sky": 164
+
+| GLOBE group | Photos | Hit rate |
+|---|---:|---:|
+| altostratus/stratus | 165 | 13.9% |
+| cirrocumulus/altocumulus | 16 | 62.5% |
+| cirrus/cirrostratus | 63 | 58.7% |
+| clearsky | 135 | 38.5% |
+| cumulonimbus | 16 | 12.5% |
+| cumulus | 68 | 33.8% |
+| stratocumulus | 35 | 0.0% |
+
+| Direction | Photos | Hit rate |
+|---|---:|---:|
+| East | 93 | 23.7% |
+| North | 89 | 29.2% |
+| South | 108 | 27.8% |
+| Up | 82 | 35.4% |
+| West | 123 | 30.9% |
