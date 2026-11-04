@@ -1,0 +1,340 @@
+{
+  "labels": [
+    "altocumulus",
+    "altostratus",
+    "cirrocumulus",
+    "cirrostratus",
+    "cirrus",
+    "clear_sky",
+    "contrail",
+    "cumulonimbus",
+    "cumulus",
+    "nimbostratus",
+    "not_sky",
+    "stratocumulus",
+    "stratus"
+  ],
+  "n": 692,
+  "top1": 0.6184971098265896,
+  "top3": 0.8497109826589595,
+  "per_class": {
+    "altocumulus": {
+      "count": 48,
+      "top1": 0.3958333333333333
+    },
+    "altostratus": {
+      "count": 44,
+      "top1": 0.29545454545454547
+    },
+    "cirrocumulus": {
+      "count": 54,
+      "top1": 0.48148148148148145
+    },
+    "cirrostratus": {
+      "count": 58,
+      "top1": 0.3620689655172414
+    },
+    "cirrus": {
+      "count": 37,
+      "top1": 0.6756756756756757
+    },
+    "clear_sky": {
+      "count": 18,
+      "top1": 1.0
+    },
+    "contrail": {
+      "count": 29,
+      "top1": 0.9310344827586207
+    },
+    "cumulonimbus": {
+      "count": 52,
+      "top1": 0.5384615384615384
+    },
+    "cumulus": {
+      "count": 43,
+      "top1": 0.5813953488372093
+    },
+    "nimbostratus": {
+      "count": 55,
+      "top1": 0.6
+    },
+    "not_sky": {
+      "count": 142,
+      "top1": 0.9859154929577465
+    },
+    "stratocumulus": {
+      "count": 66,
+      "top1": 0.5606060606060606
+    },
+    "stratus": {
+      "count": 46,
+      "top1": 0.34782608695652173
+    }
+  },
+  "confusion": [
+    [
+      19,
+      5,
+      3,
+      4,
+      1,
+      0,
+      0,
+      0,
+      4,
+      3,
+      0,
+      9,
+      0
+    ],
+    [
+      5,
+      13,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      4,
+      14,
+      0,
+      3,
+      1
+    ],
+    [
+      8,
+      0,
+      26,
+      3,
+      9,
+      1,
+      0,
+      0,
+      5,
+      2,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      2,
+      4,
+      21,
+      15,
+      0,
+      1,
+      1,
+      1,
+      3,
+      0,
+      5,
+      3
+    ],
+    [
+      1,
+      1,
+      2,
+      3,
+      25,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      27,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      1,
+      0,
+      2,
+      0,
+      0,
+      0,
+      28,
+      5,
+      9,
+      0,
+      3,
+      2
+    ],
+    [
+      3,
+      1,
+      0,
+      2,
+      2,
+      0,
+      0,
+      3,
+      25,
+      1,
+      1,
+      2,
+      3
+    ],
+    [
+      0,
+      3,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      33,
+      0,
+      6,
+      11
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      140,
+      1,
+      1
+    ],
+    [
+      4,
+      4,
+      0,
+      3,
+      0,
+      0,
+      0,
+      5,
+      1,
+      7,
+      0,
+      37,
+      5
+    ],
+    [
+      1,
+      0,
+      1,
+      3,
+      1,
+      1,
+      1,
+      1,
+      0,
+      15,
+      0,
+      6,
+      16
+    ]
+  ],
+  "thresholds": [
+    {
+      "threshold": 0.2,
+      "sky_coverage": 0.9745454545454545,
+      "answered_accuracy": 0.5317164179104478,
+      "not_sky_rejected": 0.9859154929577465
+    },
+    {
+      "threshold": 0.25,
+      "sky_coverage": 0.9290909090909091,
+      "answered_accuracy": 0.547945205479452,
+      "not_sky_rejected": 0.9859154929577465
+    },
+    {
+      "threshold": 0.3,
+      "sky_coverage": 0.8254545454545454,
+      "answered_accuracy": 0.5814977973568282,
+      "not_sky_rejected": 0.9859154929577465
+    },
+    {
+      "threshold": 0.35,
+      "sky_coverage": 0.74,
+      "answered_accuracy": 0.5945945945945946,
+      "not_sky_rejected": 0.9859154929577465
+    },
+    {
+      "threshold": 0.4,
+      "sky_coverage": 0.6636363636363637,
+      "answered_accuracy": 0.6136986301369863,
+      "not_sky_rejected": 0.9929577464788732
+    },
+    {
+      "threshold": 0.45,
+      "sky_coverage": 0.5636363636363636,
+      "answered_accuracy": 0.6483870967741936,
+      "not_sky_rejected": 1.0
+    },
+    {
+      "threshold": 0.5,
+      "sky_coverage": 0.48363636363636364,
+      "answered_accuracy": 0.6804511278195489,
+      "not_sky_rejected": 1.0
+    },
+    {
+      "threshold": 0.55,
+      "sky_coverage": 0.4254545454545455,
+      "answered_accuracy": 0.7094017094017094,
+      "not_sky_rejected": 1.0
+    },
+    {
+      "threshold": 0.6,
+      "sky_coverage": 0.36727272727272725,
+      "answered_accuracy": 0.7425742574257426,
+      "not_sky_rejected": 1.0
+    },
+    {
+      "threshold": 0.65,
+      "sky_coverage": 0.31636363636363635,
+      "answered_accuracy": 0.7471264367816092,
+      "not_sky_rejected": 1.0
+    },
+    {
+      "threshold": 0.7,
+      "sky_coverage": 0.26545454545454544,
+      "answered_accuracy": 0.7808219178082192,
+      "not_sky_rejected": 1.0
+    }
+  ],
+  "chosen_threshold": 0.3
+}
