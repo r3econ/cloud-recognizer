@@ -11,7 +11,7 @@ CHECK=0
 
 MODEL_FILES=(cloud_classifier.tflite labels.json recognizer_config.json)
 MODEL_DESTS=(
-  "ios/Sources/CloudRecognizer/Resources"
+  "ios/Sources/CloudRecognizer/ModelFiles"
   "android/cloudrecognizer/src/main/assets"
 )
 FIXTURE_DESTS=(

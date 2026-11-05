@@ -1,0 +1,127 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "cloud.altocumulus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altocumulus"
+          }
+        }
+      }
+    },
+    "cloud.altostratus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altostratus"
+          }
+        }
+      }
+    },
+    "cloud.cirrocumulus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirrocumulus"
+          }
+        }
+      }
+    },
+    "cloud.cirrostratus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirrostratus"
+          }
+        }
+      }
+    },
+    "cloud.cirrus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirrus"
+          }
+        }
+      }
+    },
+    "cloud.contrail": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrail"
+          }
+        }
+      }
+    },
+    "cloud.cumulonimbus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cumulonimbus"
+          }
+        }
+      }
+    },
+    "cloud.cumulus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cumulus"
+          }
+        }
+      }
+    },
+    "cloud.nimbostratus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimbostratus"
+          }
+        }
+      }
+    },
+    "cloud.stratocumulus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stratocumulus"
+          }
+        }
+      }
+    },
+    "cloud.stratus": {
+      "comment": "Cloud type name shown to users",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stratus"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
