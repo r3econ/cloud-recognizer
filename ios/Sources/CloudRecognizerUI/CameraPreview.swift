@@ -26,8 +26,10 @@ struct CameraPreview: UIViewRepresentable {
 
         required init?(coder: NSCoder) { fatalError("not used") }
 
-        @objc private func sessionDidStart(_ notification: Notification) {
-            DispatchQueue.main.async { self.setNeedsLayout() }
+        /// Posted on the capture session's background queue, so it must not be main-actor isolated
+        /// (Swift 6 traps on the isolation check); hop to the main actor before touching the view.
+        @objc private nonisolated func sessionDidStart(_ notification: Notification) {
+            Task { @MainActor [weak self] in self?.setNeedsLayout() }
         }
         var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }  // swiftlint:disable:this force_cast
 
