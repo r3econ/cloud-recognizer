@@ -1,0 +1,50 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Point at the sky": {
+      "comment": "Shown when the camera isn't pointed at the sky or no answer is confident enough",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point at the sky"
+          }
+        }
+      }
+    },
+    "Clear sky": {
+      "comment": "Shown when the sky has no clouds",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear sky"
+          }
+        }
+      }
+    },
+    "Camera access is needed to recognize clouds.": {
+      "comment": "Shown when camera permission was denied",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is needed to recognize clouds."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "comment": "Button that opens the app's settings to allow camera access",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    }
+  }
+}

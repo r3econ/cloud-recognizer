@@ -29,13 +29,19 @@ let package = Package(
         .target(
             name: "CloudRecognizerUI",
             dependencies: ["CloudRecognizer"],
-            path: "ios/Sources/CloudRecognizerUI"
+            path: "ios/Sources/CloudRecognizerUI",
+            resources: [.process("Localization")]
         ),
         .testTarget(
             name: "CloudRecognizerTests",
             dependencies: ["CloudRecognizer"],
             path: "ios/Tests/CloudRecognizerTests",
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "CloudRecognizerUITests",
+            dependencies: ["CloudRecognizerUI"],
+            path: "ios/Tests/CloudRecognizerUITests"
         ),
     ]
 )
