@@ -51,21 +51,21 @@ enum OverlayText {
     }
 
     static var pointAtSky: String {
-        String(localized: "Point at the sky", bundle: #bundle,
+        String(localized: "Point at the sky", bundle: .module,
                comment: "Shown when the camera isn't pointed at the sky or no answer is confident enough")
     }
 
     static var clearSky: String {
-        String(localized: "Clear sky", bundle: #bundle, comment: "Shown when the sky has no clouds")
+        String(localized: "Clear sky", bundle: .module, comment: "Shown when the sky has no clouds")
     }
 
     static var permissionNeeded: String {
-        String(localized: "Camera access is needed to recognize clouds.", bundle: #bundle,
+        String(localized: "Camera access is needed to recognize clouds.", bundle: .module,
                comment: "Shown when camera permission was denied")
     }
 
     static var openSettings: String {
-        String(localized: "Open Settings", bundle: #bundle,
+        String(localized: "Open Settings", bundle: .module,
                comment: "Button that opens the app's settings to allow camera access")
     }
 }

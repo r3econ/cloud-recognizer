@@ -1,5 +1,6 @@
 import AVFoundation
 import CloudRecognizer
+import CoreMotion
 import UIKit
 
 /// Wires the camera to the recognizer and publishes what the overlay shows.
@@ -9,27 +10,48 @@ final class CloudCameraModel: ObservableObject {
     @Published private(set) var overlay: Overlay = .pointAtSky
     @Published private(set) var debugInfo: String?
     let camera = CameraSession()
+    private var lifecycle = CameraLifecycle()
+    private var running = false
+    private var starting = false
     private var recognizer: CloudRecognizer?
     private var live: LiveRecognizer<CameraFrame>?
     private var permission: CameraPermission = .notDetermined
     private let rotation = RotationBox()
-    private var orientationObserver: NSObjectProtocol?
-    private var running = false
+    private let motion = CMMotionManager()
+    private var deviceOrientation: UIDeviceOrientation = .portrait
 
-    func start() async {
-        guard !running else { return }
+    func setVisible(_ visible: Bool) {
+        lifecycle.visible = visible
+        apply()
+    }
+
+    func setActive(_ active: Bool) {
+        lifecycle.active = active
+        apply()
+    }
+
+    /// Starts or stops the camera to match `lifecycle`. Safe to call repeatedly; one start runs at a time.
+    private func apply() {
+        if lifecycle.shouldRun {
+            guard !running, !starting else { return }
+            starting = true
+            Task { await start() }
+        } else if running {
+            stop()
+        }
+    }
+
+    private func start() async {
         permission = await Self.requestPermission()
+        starting = false
         overlay = ResultPresenter.overlay(for: nil, permission: permission)
-        guard permission == .authorized, let live = makeLiveRecognizer(), let recognizer else { return }
+        // The screen may have been left (or the app backgrounded) while the permission prompt was up.
+        guard lifecycle.shouldRun, !running, permission == .authorized,
+              let live = makeLiveRecognizer(), let recognizer else { return }
         running = true
-        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-        updateRotation()
-        orientationObserver = NotificationCenter.default.addObserver(
-            forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.updateRotation() }
-            }
+        startOrientationUpdates()
         let rotation = self.rotation, version = recognizer.modelVersion
-        camera.onFrame = { [weak self] pixelBuffer in
+        camera.setFrameHandler { [weak self] pixelBuffer in
             let frame = CameraFrame(pixelBuffer: pixelBuffer, rotationDegreesClockwise: rotation.value)
             guard let result = live.process(frame) else { return }
             let milliseconds = live.lastInferenceMilliseconds
@@ -38,13 +60,11 @@ final class CloudCameraModel: ObservableObject {
         camera.start()
     }
 
-    func stop() {
-        guard running else { return }
+    private func stop() {
         running = false
+        camera.setFrameHandler(nil)
         camera.stop()
-        if let orientationObserver { NotificationCenter.default.removeObserver(orientationObserver) }
-        orientationObserver = nil
-        UIDevice.current.endGeneratingDeviceOrientationNotifications()
+        motion.stopAccelerometerUpdates()
     }
 
     private func makeLiveRecognizer() -> LiveRecognizer<CameraFrame>? {
@@ -61,8 +81,19 @@ final class CloudCameraModel: ObservableObject {
         debugInfo = milliseconds.map { "Model \(modelVersion) · \(Int($0.rounded())) ms" }
     }
 
-    private func updateRotation() {
-        rotation.value = CameraRotation.degreesForBackCamera(UIDevice.current.orientation, fallback: rotation.value)
+    /// Orientation from the accelerometer, because device-orientation notifications stop under orientation lock.
+    private func startOrientationUpdates() {
+        guard motion.isAccelerometerAvailable else { return }  // e.g. the simulator: keep portrait
+        motion.accelerometerUpdateInterval = 0.2
+        motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+            guard let data else { return }
+            MainActor.assumeIsolated { self?.updateOrientation(gravityX: data.acceleration.x, gravityY: data.acceleration.y) }
+        }
+    }
+
+    private func updateOrientation(gravityX: Double, gravityY: Double) {
+        deviceOrientation = CameraRotation.orientation(gravityX: gravityX, gravityY: gravityY, previous: deviceOrientation)
+        rotation.value = CameraRotation.degreesForBackCamera(deviceOrientation, fallback: rotation.value)
     }
 
     private static func requestPermission() async -> CameraPermission {

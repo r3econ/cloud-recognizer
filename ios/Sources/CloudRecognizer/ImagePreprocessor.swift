@@ -1,3 +1,4 @@
+import Accelerate
 import CoreGraphics
 import CoreVideo
 import Foundation
@@ -10,9 +11,13 @@ struct Resampler {
         let weights: [Float]
     }
 
+    let inSize: Int
+    let outSize: Int
     let taps: [Tap]
 
     init(inSize: Int, outSize: Int) {
+        self.inSize = inSize
+        self.outSize = outSize
         let scale = Double(inSize) / Double(outSize)
         let filterScale = max(scale, 1.0)
         let support = filterScale
@@ -26,41 +31,60 @@ struct Resampler {
             return Tap(first: lo, weights: weights.map(Float.init))
         }
     }
+
+    /// Banded weight matrix, inSize × outSize, row-major: output i = Σ input j · m[j, i].
+    var matrix: [Float] {
+        var m = [Float](repeating: 0, count: inSize * outSize)
+        for (i, tap) in taps.enumerated() {
+            for (k, w) in tap.weights.enumerated() { m[(tap.first + k) * outSize + i] = w }
+        }
+        return m
+    }
+
+    /// The transpose: outSize × inSize, row-major.
+    var transposedMatrix: [Float] {
+        var m = [Float](repeating: 0, count: inSize * outSize)
+        for (i, tap) in taps.enumerated() {
+            for (k, w) in tap.weights.enumerated() { m[i * inSize + tap.first + k] = w }
+        }
+        return m
+    }
 }
 
 /// Center-crop square → pinned resize → rotate clockwise, producing the model's 224×224×3 float input (0–255).
+/// The resize runs as two banded matrix multiplies in Accelerate, so it is fast in Debug builds too.
 enum ImagePreprocessor {
     static let validRotations = [0, 90, 180, 270]
     private static let stripRows = 256
+
+    /// Fills `count` rows of the crop, starting at crop row `y0`, as three planar float channels (R, G, B),
+    /// each `count × side`.
+    private typealias StripReader = (_ y0: Int, _ count: Int, _ r: UnsafeMutablePointer<Float>,
+                                     _ g: UnsafeMutablePointer<Float>, _ b: UnsafeMutablePointer<Float>) throws -> Void
 
     static func inputTensor(from image: CGImage, rotationDegreesClockwise: Int, size: Int) throws -> [Float] {
         guard validRotations.contains(rotationDegreesClockwise) else { throw CloudRecognizerError.preprocessingFailed }
         let s = min(image.width, image.height)
         let left = (image.width - s) / 2, top = (image.height - s) / 2
-        let horizontal = Resampler(inSize: s, outSize: size)
-        var rows = [Float](repeating: 0, count: s * size * 3)  // horizontally resized crop: s rows × size × 3
-        let space = rgbColorSpace(of: image)
-        var strip = [UInt8](repeating: 0, count: s * min(stripRows, s) * 4)
-        // Decode the crop in strips so a 48 MP photo never needs a full-size RGBA copy.
-        for y0 in stride(from: 0, to: s, by: stripRows) {
-            let count = min(stripRows, s - y0)
+        var rgba = [UInt8](repeating: 0, count: s * min(stripRows, s) * 4)
+        // Decode the crop in strips so a large photo never needs a full-size copy.
+        return try resize(side: s, size: size, rotation: rotationDegreesClockwise) { y0, count, r, g, b in
             guard let part = image.cropping(to: CGRect(x: left, y: top + y0, width: s, height: count)) else {
                 throw CloudRecognizerError.preprocessingFailed
             }
-            try strip.withUnsafeMutableBytes { buffer in
-                guard let context = CGContext(data: buffer.baseAddress, width: s, height: count, bitsPerComponent: 8,
-                                              bytesPerRow: s * 4, space: space,
-                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            try rgba.withUnsafeMutableBytes { buffer in
+                buffer.initializeMemory(as: UInt8.self, repeating: 0)
+                guard let context = makeRGBAContext(buffer.baseAddress, width: s, height: count, preferring: image.colorSpace) else {
                     throw CloudRecognizerError.preprocessingFailed
                 }
                 context.draw(part, in: CGRect(x: 0, y: 0, width: s, height: count))
                 let base = buffer.bindMemory(to: UInt8.self).baseAddress!
-                for r in 0..<count {
-                    resizeRow(base + r * s * 4, channels: (0, 1, 2), taps: horizontal, into: &rows, row: y0 + r, size: size)
+                for row in 0..<count {
+                    deinterleave(base + row * s * 4, offsets: (0, 1, 2), width: s,
+                                 into: (r + row * s, g + row * s, b + row * s))
                 }
             }
         }
-        return rotate(vertical(rows, inRows: s, size: size), size: size, clockwise: rotationDegreesClockwise)
     }
 
     /// Camera frames: 32BGRA pixel buffers, read in place.
@@ -78,70 +102,95 @@ enum ImagePreprocessor {
         let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
         let s = min(width, height)
         let left = (width - s) / 2, top = (height - s) / 2
-        let horizontal = Resampler(inSize: s, outSize: size)
-        var rows = [Float](repeating: 0, count: s * size * 3)
-        for r in 0..<s {
-            resizeRow(base + (top + r) * bytesPerRow + left * 4, channels: (2, 1, 0), taps: horizontal,
-                      into: &rows, row: r, size: size)
+        return try resize(side: s, size: size, rotation: rotationDegreesClockwise) { y0, count, r, g, b in
+            for row in 0..<count {
+                deinterleave(base + (top + y0 + row) * bytesPerRow + left * 4, offsets: (2, 1, 0), width: s,
+                             into: (r + row * s, g + row * s, b + row * s))
+            }
         }
-        return rotate(vertical(rows, inRows: s, size: size), size: size, clockwise: rotationDegreesClockwise)
     }
 
     static func meanBrightness(_ tensor: [Float]) -> Float {
         guard !tensor.isEmpty else { return 0 }
-        return Float(tensor.reduce(0.0) { $0 + Double($1) } / Double(tensor.count))
+        var mean: Float = 0
+        vDSP_meanv(tensor, 1, &mean, vDSP_Length(tensor.count))
+        return mean
     }
 
-    /// Horizontal pass for one 4-byte-per-pixel row of the crop.
-    private static func resizeRow(_ src: UnsafePointer<UInt8>, channels: (r: Int, g: Int, b: Int), taps: Resampler,
-                                  into rows: inout [Float], row: Int, size: Int) {
-        let out = row * size * 3
-        for (x, tap) in taps.taps.enumerated() {
-            var r: Float = 0, g: Float = 0, b: Float = 0
-            for (k, w) in tap.weights.enumerated() {
-                let p = src + (tap.first + k) * 4
-                r += w * Float(p[channels.r])
-                g += w * Float(p[channels.g])
-                b += w * Float(p[channels.b])
-            }
-            rows[out + x * 3] = r
-            rows[out + x * 3 + 1] = g
-            rows[out + x * 3 + 2] = b
-        }
-    }
-
-    private static func vertical(_ rows: [Float], inRows: Int, size: Int) -> [Float] {
-        let taps = Resampler(inSize: inRows, outSize: size)
-        var out = [Float](repeating: 0, count: size * size * 3)
-        for (y, tap) in taps.taps.enumerated() {
-            for (k, w) in tap.weights.enumerated() {
-                let src = (tap.first + k) * size * 3
-                for i in 0..<(size * 3) { out[y * size * 3 + i] += w * rows[src + i] }
-            }
-        }
-        return out
-    }
-
-    /// Rotates an HWC tensor clockwise by index remapping.
-    private static func rotate(_ t: [Float], size n: Int, clockwise degrees: Int) -> [Float] {
-        guard degrees != 0 else { return t }
-        var out = [Float](repeating: 0, count: t.count)
-        for i in 0..<n {
-            for j in 0..<n {
-                let (si, sj): (Int, Int)
-                switch degrees {
-                case 90: (si, sj) = (n - 1 - j, i)
-                case 180: (si, sj) = (n - 1 - i, n - 1 - j)
-                default: (si, sj) = (j, n - 1 - i)  // 270
+    /// Horizontal pass strip by strip (H = rows × Wh), then the vertical pass (V = Wvᵀ × H), per channel.
+    private static func resize(side s: Int, size: Int, rotation: Int, read: StripReader) throws -> [Float] {
+        let resampler = Resampler(inSize: s, outSize: size)
+        let wh = resampler.matrix, wvT = resampler.transposedMatrix
+        let strip = min(stripRows, s)
+        var red = [Float](repeating: 0, count: strip * s)
+        var green = red, blue = red
+        var horizontal = [[Float]](repeating: [Float](repeating: 0, count: s * size), count: 3)
+        for y0 in stride(from: 0, to: s, by: strip) {
+            let count = min(strip, s - y0)
+            try red.withUnsafeMutableBufferPointer { r in
+                try green.withUnsafeMutableBufferPointer { g in
+                    try blue.withUnsafeMutableBufferPointer { b in
+                        try read(y0, count, r.baseAddress!, g.baseAddress!, b.baseAddress!)
+                    }
                 }
-                for c in 0..<3 { out[(i * n + j) * 3 + c] = t[(si * n + sj) * 3 + c] }
+            }
+            for (c, plane) in [red, green, blue].enumerated() {
+                horizontal[c].withUnsafeMutableBufferPointer { out in
+                    vDSP_mmul(plane, 1, wh, 1, out.baseAddress! + y0 * size, 1,
+                              vDSP_Length(count), vDSP_Length(size), vDSP_Length(s))
+                }
+            }
+        }
+        var channels = [[Float]](repeating: [Float](repeating: 0, count: size * size), count: 3)
+        for c in 0..<3 {
+            vDSP_mmul(wvT, 1, horizontal[c], 1, &channels[c], 1, vDSP_Length(size), vDSP_Length(size), vDSP_Length(s))
+        }
+        return interleave(channels, size: size, clockwise: rotation)
+    }
+
+    private static func deinterleave(_ src: UnsafePointer<UInt8>, offsets: (r: Int, g: Int, b: Int), width: Int,
+                                     into planes: (UnsafeMutablePointer<Float>, UnsafeMutablePointer<Float>,
+                                                   UnsafeMutablePointer<Float>)) {
+        vDSP_vfltu8(src + offsets.r, 4, planes.0, 1, vDSP_Length(width))
+        vDSP_vfltu8(src + offsets.g, 4, planes.1, 1, vDSP_Length(width))
+        vDSP_vfltu8(src + offsets.b, 4, planes.2, 1, vDSP_Length(width))
+    }
+
+    /// Planar channels → HWC, rotated clockwise by index remapping.
+    private static func interleave(_ channels: [[Float]], size n: Int, clockwise degrees: Int) -> [Float] {
+        var out = [Float](repeating: 0, count: n * n * 3)
+        out.withUnsafeMutableBufferPointer { dst in
+            for c in 0..<3 {
+                channels[c].withUnsafeBufferPointer { src in
+                    for i in 0..<n {
+                        for j in 0..<n {
+                            let (si, sj): (Int, Int)
+                            switch degrees {
+                            case 90: (si, sj) = (n - 1 - j, i)
+                            case 180: (si, sj) = (n - 1 - i, n - 1 - j)
+                            case 270: (si, sj) = (j, n - 1 - i)
+                            default: (si, sj) = (i, j)
+                            }
+                            dst[(i * n + j) * 3 + c] = src[si * n + sj]
+                        }
+                    }
+                }
             }
         }
         return out
     }
 
-    private static func rgbColorSpace(of image: CGImage) -> CGColorSpace {
-        if let space = image.colorSpace, space.model == .rgb { return space }
-        return CGColorSpace(name: CGColorSpace.sRGB)!
+    /// An 8-bit RGBA context, in the image's own RGB space when CoreGraphics allows it, else sRGB
+    /// (extended-range and HDR spaces can't back an 8-bit context).
+    private static func makeRGBAContext(_ data: UnsafeMutableRawPointer?, width: Int, height: Int,
+                                        preferring space: CGColorSpace?) -> CGContext? {
+        let info = CGImageAlphaInfo.noneSkipLast.rawValue
+        if let space, space.model == .rgb, !CGColorSpaceUsesExtendedRange(space),
+           let context = CGContext(data: data, width: width, height: height, bitsPerComponent: 8,
+                                   bytesPerRow: width * 4, space: space, bitmapInfo: info) {
+            return context
+        }
+        return CGContext(data: data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info)
     }
 }

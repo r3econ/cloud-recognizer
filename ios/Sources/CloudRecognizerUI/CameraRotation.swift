@@ -12,6 +12,15 @@ enum CameraRotation {
         default: fallback  // face up/down or unknown: keep the last known rotation
         }
     }
+
+    /// Device orientation from the accelerometer's gravity vector (in g), which keeps working when the user has
+    /// Portrait Orientation Lock on. When the phone points steeply up or down (gravity mostly along z), the last
+    /// orientation is kept.
+    static func orientation(gravityX x: Double, gravityY y: Double, previous: UIDeviceOrientation) -> UIDeviceOrientation {
+        guard max(abs(x), abs(y)) >= 0.5 else { return previous }
+        if abs(y) >= abs(x) { return y < 0 ? .portrait : .portraitUpsideDown }
+        return x < 0 ? .landscapeLeft : .landscapeRight
+    }
 }
 
 /// The current frame rotation, written on the main thread and read on the camera queue.
@@ -23,4 +32,11 @@ final class RotationBox: @unchecked Sendable {
         get { lock.withLock { degrees } }
         set { lock.withLock { degrees = newValue } }
     }
+}
+
+/// The camera runs only while the screen is visible and the app is active.
+struct CameraLifecycle: Equatable {
+    var visible = false
+    var active = true
+    var shouldRun: Bool { visible && active }
 }

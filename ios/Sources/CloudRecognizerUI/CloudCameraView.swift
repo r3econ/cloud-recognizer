@@ -22,13 +22,13 @@ public struct CloudCameraView: View {
                     DebugCaption(text: info)
                 }
             }
-            .task { await model.start() }
-            .onDisappear { model.stop() }
+            .onAppear { model.setVisible(true) }
+            .onDisappear { model.setVisible(false) }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
-                model.stop()
+                model.setActive(false)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                Task { await model.start() }
+                model.setActive(true)
             }
     }
 }

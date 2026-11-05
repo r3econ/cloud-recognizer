@@ -16,6 +16,19 @@ struct CameraPreview: UIViewRepresentable {
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            // The preview connection only exists once the session runs; lay out again then to apply the rotation.
+            NotificationCenter.default.addObserver(self, selector: #selector(sessionDidStart),
+                                                   name: AVCaptureSession.didStartRunningNotification, object: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("not used") }
+
+        @objc private func sessionDidStart(_ notification: Notification) {
+            DispatchQueue.main.async { self.setNeedsLayout() }
+        }
         var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }  // swiftlint:disable:this force_cast
 
         override func layoutSubviews() {

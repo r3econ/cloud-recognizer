@@ -2,12 +2,18 @@ import AVFoundation
 
 /// The back camera delivering 32BGRA frames on a background queue.
 final class CameraSession: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    // `session` is configured and started only on `sessionQueue`; `onFrame` is set before `start()`.
+    // `session` is configured and started only on `sessionQueue`; the frame handler is guarded by `handlerLock`
+    // because frames keep arriving on `frameQueue` while the main thread may replace it.
     let session = AVCaptureSession()
-    var onFrame: (@Sendable (CVPixelBuffer) -> Void)?
     private let sessionQueue = DispatchQueue(label: "ch.srf.cloudrecognizer.camera.session")
     private let frameQueue = DispatchQueue(label: "ch.srf.cloudrecognizer.camera.frames")
+    private let handlerLock = NSLock()
+    private var frameHandler: (@Sendable (CVPixelBuffer) -> Void)?
     private var configured = false
+
+    func setFrameHandler(_ handler: (@Sendable (CVPixelBuffer) -> Void)?) {
+        handlerLock.withLock { frameHandler = handler }
+    }
 
     func start() {
         sessionQueue.async { [self] in
@@ -40,7 +46,8 @@ final class CameraSession: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        onFrame?(pixelBuffer)
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
+              let handler = handlerLock.withLock({ frameHandler }) else { return }
+        handler(pixelBuffer)
     }
 }
