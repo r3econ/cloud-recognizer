@@ -45,6 +45,17 @@
           }
         }
       }
+    },
+    "Maybe %@ · %lld%%": {
+      "comment": "Best guess when the model isn't sure; the number is its confidence",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maybe %@ · %lld%%"
+          }
+        }
+      }
     }
   }
 }

@@ -31,6 +31,7 @@ extension RecognitionResult.State {
     init(fixtureName: String) {
         switch fixtureName {
         case "cloud": self = .cloud
+        case "uncertain": self = .uncertain
         case "clear_sky": self = .clearSky
         default: self = .notSky
         }

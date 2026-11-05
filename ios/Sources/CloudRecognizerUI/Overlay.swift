@@ -23,6 +23,7 @@ struct OverlayLine: Equatable {
 /// What the bottom overlay shows.
 enum Overlay: Equatable {
     case cloud(primary: OverlayLine, secondary: [OverlayLine])
+    case maybe(primary: OverlayLine, secondary: [OverlayLine])
     case clearSky
     case pointAtSky
     case permissionNeeded
@@ -37,9 +38,11 @@ enum ResultPresenter {
             return .clearSky
         case .notSky:
             return .pointAtSky
-        case .cloud:
+        case .cloud, .uncertain:
             guard let first = result.predictions.first else { return .pointAtSky }
-            return .cloud(primary: OverlayLine(first), secondary: result.predictions.dropFirst().map(OverlayLine.init))
+            let primary = OverlayLine(first), secondary = result.predictions.dropFirst().map(OverlayLine.init)
+            return result.state == .cloud ? .cloud(primary: primary, secondary: secondary)
+                                          : .maybe(primary: primary, secondary: secondary)
         }
     }
 }
@@ -48,6 +51,12 @@ enum OverlayText {
     /// "Cumulus · 87%": the percentage is the model's confidence, never labelled as accuracy.
     static func line(_ line: OverlayLine) -> String {
         "\(line.type.localizedName) · \(line.percent)%"
+    }
+
+    /// "Maybe Stratus · 28%": a sky the model isn't sure about.
+    static func maybeLine(_ line: OverlayLine) -> String {
+        String(localized: "Maybe \(line.type.localizedName) · \(line.percent)%", bundle: .module,
+               comment: "Best guess when the model isn't sure; the number is its confidence")
     }
 
     static var pointAtSky: String {

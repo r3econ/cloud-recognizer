@@ -60,7 +60,7 @@
       }
     },
     {
-      "name": "low_confidence_is_not_sky",
+      "name": "low_confidence_is_uncertain",
       "probabilities": [
         0.0,
         0.0,
@@ -78,7 +78,43 @@
       ],
       "meanBrightness": 120.0,
       "expected": {
-        "state": "not_sky",
+        "state": "uncertain",
+        "predictions": [
+          {
+            "label": "cumulus",
+            "confidence": 0.30000001192092896
+          },
+          {
+            "label": "stratus",
+            "confidence": 0.2800000011920929
+          },
+          {
+            "label": "cirrus",
+            "confidence": 0.25999999046325684
+          }
+        ]
+      }
+    },
+    {
+      "name": "low_confidence_clear_sky",
+      "probabilities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.2800000011920929,
+        0.30000001192092896,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.25999999046325684
+      ],
+      "meanBrightness": 120.0,
+      "expected": {
+        "state": "clear_sky",
         "predictions": []
       }
     },

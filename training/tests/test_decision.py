@@ -20,9 +20,14 @@ def test_cloud_top3_sorted():
     assert [(p.label, round(p.confidence, 2)) for p in d.predictions] == [("cumulus", .6), ("stratocumulus", .2), ("altocumulus", .1)]
 
 
-def test_low_confidence_is_not_sky():
+def test_low_confidence_sky_is_uncertain_with_guesses():
     d = decide(probs(cumulus=.35, stratus=.33, cirrus=.32), L, 120, CFG)
-    assert d == Decision("not_sky", ())
+    assert d.state == "uncertain"
+    assert [(p.label, round(p.confidence, 2)) for p in d.predictions] == [("cumulus", .35), ("stratus", .33), ("cirrus", .32)]
+
+
+def test_low_confidence_clear_sky_is_still_clear_sky():
+    assert decide(probs(clear_sky=.3, cirrus=.25, stratus=.25, cumulus=.2), L, 120, CFG) == Decision("clear_sky", ())
 
 
 def test_threshold_is_inclusive():

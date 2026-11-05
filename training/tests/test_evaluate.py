@@ -47,3 +47,13 @@ def test_pick_threshold_respects_coverage_floor():
 def test_report_files_written(tmp_path):
     write_report(metrics(sample_result), threshold_table(sample_result, RecognizerConfig()), tmp_path)
     assert {p.name for p in tmp_path.iterdir()} == {"report.md", "metrics.json", "confusion_matrix.png"}
+
+
+def test_threshold_table_counts_uncertain_as_unanswered():
+    labels = list(ALL_LABELS)
+    p = np.zeros((2, len(labels)), np.float32)
+    p[0, labels.index("cumulus")] = .3   # below every threshold in the table → uncertain
+    p[1, labels.index("cumulus")] = .9
+    r = EvalResult(p, np.full(2, 120.0), np.array([labels.index("cumulus")] * 2), labels)
+    row = threshold_table(r, RecognizerConfig(), thresholds=(0.5,))[0]
+    assert row["sky_coverage"] == 0.5 and row["answered_accuracy"] == 1.0

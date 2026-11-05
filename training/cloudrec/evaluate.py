@@ -69,7 +69,7 @@ def threshold_table(result: EvalResult, config: RecognizerConfig,
         cfg = replace(config, min_confidence=threshold)
         decisions = [decide(p, result.labels, b, cfg) for p, b in zip(result.probabilities, result.brightness)]
         sky = [(t, d) for t, d in zip(true_labels, decisions) if t != NOT_SKY]
-        answered = [(t, d) for t, d in sky if d.state != "not_sky"]
+        answered = [(t, d) for t, d in sky if d.state in ("cloud", "clear_sky")]  # "uncertain" is a hedge
         correct = [1 for t, d in answered
                    if (d.state == "cloud" and d.predictions[0].label == t) or (d.state == "clear_sky" and t == CLEAR_SKY)]
         negatives = [d for t, d in zip(true_labels, decisions) if t == NOT_SKY]

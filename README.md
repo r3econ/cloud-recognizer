@@ -47,9 +47,10 @@ import CloudRecognizer
 let recognizer = try CloudRecognizer()          // load once, reuse; safe across threads
 let result = try recognizer.classify(uiImage)   // or classify(cgImage, rotationDegreesClockwise:)
 switch result.state {
-case .cloud:    print(result.predictions)       // top 3, e.g. Cumulus 0.87 (confidence, not accuracy)
-case .clearSky: print("Clear sky")
-case .notSky:   print("Point at the sky")
+case .cloud:     print(result.predictions)      // top 3, e.g. Cumulus 0.87 (confidence, not accuracy)
+case .uncertain: print(result.predictions)      // sky, but unsure: best guesses ("Maybe Stratus · 28%")
+case .clearSky:  print("Clear sky")
+case .notSky:    print("Point at the sky")       // not sky, or too dark
 }
 ```
 

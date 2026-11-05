@@ -23,7 +23,7 @@ import Testing
     context.fill(CGRect(x: 0, y: 0, width: 64, height: 48))
     let image = try #require(context.makeImage())
     let result = try CloudRecognizer().classify(image)
-    #expect([.cloud, .clearSky, .notSky].contains(result.state))
+    #expect([.cloud, .uncertain, .clearSky, .notSky].contains(result.state))
 }
 
 @Test func cameraFramePreprocessingIsFastEvenInDebug() throws {

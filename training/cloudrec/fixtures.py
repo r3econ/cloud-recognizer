@@ -36,7 +36,8 @@ def make_decision_cases(labels: list[str], config: RecognizerConfig) -> dict:
     t = config.min_confidence  # threshold cases are built around the shipped value
     scenarios = [
         ("cloud_top3_sorted", dict(cumulus=.6, stratocumulus=.2, altocumulus=.1, not_sky=.1), 120.0),
-        ("low_confidence_is_not_sky", dict(cumulus=t - .05, stratus=t - .07, cirrus=t - .09), 120.0),
+        ("low_confidence_is_uncertain", dict(cumulus=t - .05, stratus=t - .07, cirrus=t - .09), 120.0),
+        ("low_confidence_clear_sky", dict(clear_sky=t - .05, cirrus=t - .07, stratus=t - .09), 120.0),
         ("threshold_is_inclusive", dict(cumulus=t, stratus=t - .1, cirrus=t - .1), 120.0),
         ("not_sky_on_top", dict(not_sky=.5, cumulus=.45, stratus=.05), 120.0),
         ("clear_sky", dict(clear_sky=.7, cirrus=.3), 120.0),

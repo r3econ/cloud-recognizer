@@ -10,7 +10,7 @@ enum RecognitionDecider {
         guard meanBrightness >= config.minMeanBrightness, !p.isEmpty, p.count == labels.count else { return notSky }
         var top = 0
         for i in p.indices.dropFirst() where p[i] > p[top] { top = i }  // first maximum: lower index wins ties
-        if labels[top] == notSkyLabel || p[top] < config.minConfidence { return notSky }
+        if labels[top] == notSkyLabel { return notSky }
         if labels[top] == clearSkyLabel { return RecognitionResult(state: .clearSky, predictions: []) }
         let ranked = labels.indices
             .filter { labels[$0] != clearSkyLabel && labels[$0] != notSkyLabel }
@@ -19,6 +19,7 @@ enum RecognitionDecider {
         let predictions = ranked.compactMap { i in
             CloudType(rawValue: labels[i]).map { CloudPrediction(type: $0, confidence: p[i]) }
         }
-        return RecognitionResult(state: .cloud, predictions: predictions)
+        // Sky, but no cloud type is confident enough: still offer the best guesses, marked as uncertain.
+        return RecognitionResult(state: p[top] < config.minConfidence ? .uncertain : .cloud, predictions: predictions)
     }
 }

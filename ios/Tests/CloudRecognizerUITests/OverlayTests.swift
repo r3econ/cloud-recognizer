@@ -41,3 +41,15 @@ import UIKit
     #expect(CameraRotation.degreesForBackCamera(.portraitUpsideDown, fallback: 0) == 270)
     #expect(CameraRotation.degreesForBackCamera(.faceUp, fallback: 90) == 90)
 }
+
+@Test func presenterUncertainShowsHedgedGuess() {
+    let result = RecognitionResult(state: .uncertain, predictions: [
+        CloudPrediction(type: .stratus, confidence: 0.28),
+        CloudPrediction(type: .altostratus, confidence: 0.21),
+        CloudPrediction(type: .nimbostratus, confidence: 0.14),
+    ])
+    #expect(ResultPresenter.overlay(for: result, permission: .authorized) ==
+            .maybe(primary: OverlayLine(type: .stratus, percent: 28),
+                   secondary: [OverlayLine(type: .altostratus, percent: 21), OverlayLine(type: .nimbostratus, percent: 14)]))
+    #expect(OverlayText.maybeLine(OverlayLine(type: .stratus, percent: 28)) == "Maybe Stratus · 28%")
+}

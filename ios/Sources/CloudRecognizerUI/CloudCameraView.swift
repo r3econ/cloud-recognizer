@@ -48,6 +48,14 @@ private struct OverlayCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+            case let .maybe(primary, secondary):
+                Text(OverlayText.maybeLine(primary))
+                    .font(.title2.bold())
+                ForEach(secondary, id: \.type) { line in
+                    Text(OverlayText.line(line))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             case .clearSky:
                 Text(OverlayText.clearSky)
                     .font(.title2.bold())

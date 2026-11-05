@@ -38,7 +38,8 @@ def test_decision_cases_follow_config_threshold():
     from cloudrec.fixtures import make_decision_cases
     cfg = RecognizerConfig(min_confidence=0.3)
     cases = {c["name"]: c for c in make_decision_cases(L, cfg)["cases"]}
-    assert cases["low_confidence_is_not_sky"]["expected"]["state"] == "not_sky"
+    assert cases["low_confidence_is_uncertain"]["expected"]["state"] == "uncertain"
+    assert cases["low_confidence_clear_sky"]["expected"]["state"] == "clear_sky"
     inclusive = cases["threshold_is_inclusive"]
     assert max(inclusive["probabilities"]) == pytest.approx(0.3) and inclusive["expected"]["state"] == "cloud"
 

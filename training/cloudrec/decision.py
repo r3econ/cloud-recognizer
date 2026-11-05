@@ -10,7 +10,7 @@ import numpy as np
 from .config import RecognizerConfig
 from .labels import CLEAR_SKY, NOT_SKY
 
-State = Literal["cloud", "clear_sky", "not_sky"]
+State = Literal["cloud", "uncertain", "clear_sky", "not_sky"]
 
 
 @dataclass(frozen=True)
@@ -34,13 +34,16 @@ def decide(probabilities: Sequence[float], labels: Sequence[str], mean_brightnes
     if np.float32(mean_brightness) < np.float32(config.min_mean_brightness):
         return NOT_SKY_DECISION
     top = int(np.argmax(p))  # first maximum = lower index wins ties
-    if labels[top] == NOT_SKY or p[top] < np.float32(config.min_confidence):
+    if labels[top] == NOT_SKY:
         return NOT_SKY_DECISION
     if labels[top] == CLEAR_SKY:
         return Decision("clear_sky", ())
     cloud_indices = [i for i, label in enumerate(labels) if label not in (CLEAR_SKY, NOT_SKY)]
     ranked = sorted(cloud_indices, key=lambda i: (-p[i], i))[:config.top_k]
-    return Decision("cloud", tuple(Prediction(labels[i], float(p[i])) for i in ranked))
+    predictions = tuple(Prediction(labels[i], float(p[i])) for i in ranked)
+    # Sky, but no cloud type is confident enough: still offer the best guesses, marked as uncertain.
+    state = "uncertain" if p[top] < np.float32(config.min_confidence) else "cloud"
+    return Decision(state, predictions)
 
 
 class Smoother:

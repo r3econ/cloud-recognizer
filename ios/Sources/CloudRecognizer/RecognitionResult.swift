@@ -14,14 +14,16 @@ public struct RecognitionResult: Equatable, Sendable {
     public enum State: Equatable, Sendable {
         /// A cloud type was recognized; see `predictions`.
         case cloud
+        /// Sky, but no cloud type is confident enough; `predictions` holds the best guesses.
+        case uncertain
         /// Sky without clouds.
         case clearSky
-        /// Not sky, too dark, or no answer confident enough.
+        /// Not sky, or too dark.
         case notSky
     }
 
     public let state: State
-    /// Ranked, highest confidence first. Empty unless `state` is `.cloud`.
+    /// Ranked, highest confidence first. Empty unless `state` is `.cloud` or `.uncertain`.
     public let predictions: [CloudPrediction]
 
     public init(state: State, predictions: [CloudPrediction]) {

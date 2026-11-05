@@ -31,7 +31,7 @@ def test_pipeline_classify_uses_reference_preprocessing(tiny_tflite):
     image = Image.new("RGB", (320, 240), (90, 140, 200))
     probs, decision = classify(image, 90, clf, list(ALL_LABELS), RecognizerConfig())
     assert np.allclose(probs, clf.predict(to_model_input(image, 90)))
-    assert decision.state in ("cloud", "clear_sky", "not_sky")
+    assert decision.state in ("cloud", "uncertain", "clear_sky", "not_sky")
 
 
 def test_pipeline_black_image_is_not_sky(tiny_tflite):
