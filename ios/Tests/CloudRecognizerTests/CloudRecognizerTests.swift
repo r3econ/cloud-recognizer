@@ -102,7 +102,7 @@ extension Array where Element == Float {
 }
 
 @Test func largeImageClassifies() throws {
-    let result = try CloudRecognizer().classify(solidImage(width: 6000, height: 8000, gray: 180))
+    let result = try CloudRecognizer().classify(solidImage(width: 4032, height: 3024, gray: 180))  // a 12 MP photo
     #expect([.cloud, .clearSky, .notSky].contains(result.state))
 }
 

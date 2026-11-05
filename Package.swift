@@ -14,7 +14,8 @@ let package = Package(
     ],
     targets: [
         // Google's TensorFlowLiteC 2.17.0 (the LiteRT C API) from its official iOS release; there is no
-        // official SwiftPM package. The simulator slice is arm64 only.
+        // official SwiftPM package. Repackaged as a static-library xcframework (Google ships a static object in a
+        // framework wrapper, which Xcode would try to embed); simulator slice arm64 only.
         .binaryTarget(
             name: "TensorFlowLiteC",
             path: "ios/Frameworks/TensorFlowLiteC.xcframework"
@@ -23,7 +24,7 @@ let package = Package(
             name: "CloudRecognizer",
             dependencies: ["TensorFlowLiteC"],
             path: "ios/Sources/CloudRecognizer",
-            resources: [.copy("ModelFiles"), .process("Localization")],
+            resources: [.copy("ModelFiles"), .process("Localization"), .process("PrivacyInfo.xcprivacy")],
             linkerSettings: [.linkedLibrary("c++")]
         ),
         .target(

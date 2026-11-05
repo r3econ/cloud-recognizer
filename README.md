@@ -8,6 +8,71 @@ same TensorFlow Lite (LiteRT) model with no network access.
 See the [design](docs/superpowers/specs/2026-10-29-cloud-recognizer-design.md)
 for intent, scope and decisions.
 
+## iOS
+
+Swift package, iOS 15+. Add the repository URL in Xcode (File › Add Package Dependencies…) and link one of:
+
+- **`CloudRecognizerUI`**: the drop-in camera screen, which also brings in `CloudRecognizer`.
+- **`CloudRecognizer`**: the recognition API only, for apps that build their own UI.
+
+Your app must declare why it uses the camera, in Info.plist:
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Used to recognize the clouds you point the camera at.</string>
+```
+
+**SwiftUI**
+
+```swift
+import CloudRecognizerUI
+
+CloudCameraView()
+```
+
+**UIKit**
+
+```swift
+import CloudRecognizerUI
+import SwiftUI
+
+let controller = UIHostingController(rootView: CloudCameraView())
+```
+
+**Recognition API**
+
+```swift
+import CloudRecognizer
+
+let recognizer = try CloudRecognizer()          // load once, reuse; safe across threads
+let result = try recognizer.classify(uiImage)   // or classify(cgImage, rotationDegreesClockwise:)
+switch result.state {
+case .cloud:    print(result.predictions)       // top 3, e.g. Cumulus 0.87 (confidence, not accuracy)
+case .clearSky: print("Clear sky")
+case .notSky:   print("Point at the sky")
+}
+```
+
+For camera streams, `LiveRecognizer.camera(recognizer)` takes `CameraFrame`s (32BGRA pixel buffer plus
+rotation). It skips frames while busy, caps at 5 frames per second, and smooths over about one second.
+
+Everything runs on the device; the package makes no network requests. The bundled
+`ModelFiles/NOTICE` and `ModelFiles/MODEL_CARD.md` carry the data attributions and model details.
+
+**Runtime:** the package links Google's LiteRT (TensorFlow Lite) C library 2.17.0, which has no official
+Swift package. It is vendored in [`ios/Frameworks/TensorFlowLiteC.xcframework`](ios/Frameworks/), repackaged
+from Google's official CocoaPods release as a static-library xcframework. The simulator slice is arm64 only,
+so Intel Macs can't run the simulator.
+
+**Demo app:** [`ios/Demo/CloudRecognizerDemo.xcodeproj`](ios/Demo/CloudRecognizerDemo.xcodeproj) shows the
+screen with a debug caption giving the model version and per-frame inference time.
+
+**Tests:**
+
+```bash
+xcodebuild test -scheme CloudRecognizer-Package -destination "platform=iOS Simulator,name=iPhone 17"
+```
+
 ## Training
 
 The model, its label list, runtime settings and the cross-platform test fixtures
