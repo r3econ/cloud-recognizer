@@ -1,24 +1,24 @@
 {
   "n": 495,
   "failed": 5,
-  "hit_rate": 0.29292929292929293,
-  "not_sky_answers": 164,
+  "hit_rate": 0.2767676767676768,
+  "not_sky_answers": 200,
   "per_group": {
     "altostratus/stratus": {
       "n": 165,
-      "hit_rate": 0.1393939393939394
+      "hit_rate": 0.19393939393939394
     },
     "cirrocumulus/altocumulus": {
       "n": 16,
-      "hit_rate": 0.625
+      "hit_rate": 0.6875
     },
     "cirrus/cirrostratus": {
       "n": 63,
-      "hit_rate": 0.5873015873015873
+      "hit_rate": 0.3333333333333333
     },
     "clearsky": {
       "n": 135,
-      "hit_rate": 0.3851851851851852
+      "hit_rate": 0.35555555555555557
     },
     "cumulonimbus": {
       "n": 16,
@@ -26,7 +26,7 @@
     },
     "cumulus": {
       "n": 68,
-      "hit_rate": 0.3382352941176471
+      "hit_rate": 0.35294117647058826
     },
     "stratocumulus": {
       "n": 35,
@@ -36,23 +36,23 @@
   "per_direction": {
     "East": {
       "n": 93,
-      "hit_rate": 0.23655913978494625
+      "hit_rate": 0.22580645161290322
     },
     "North": {
       "n": 89,
-      "hit_rate": 0.29213483146067415
+      "hit_rate": 0.24719101123595505
     },
     "South": {
       "n": 108,
-      "hit_rate": 0.2777777777777778
+      "hit_rate": 0.21296296296296297
     },
     "Up": {
       "n": 82,
-      "hit_rate": 0.35365853658536583
+      "hit_rate": 0.45121951219512196
     },
     "West": {
       "n": 123,
-      "hit_rate": 0.3089430894308943
+      "hit_rate": 0.2764227642276423
     }
   }
 }

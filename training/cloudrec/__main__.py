@@ -3,9 +3,8 @@ import argparse
 import logging
 from pathlib import Path
 
-from .config import RecognizerConfig, save_config
-from .fixtures import write_contract_fixtures
-from .labels import ALL_LABELS, write_labels
+from .config import save_config
+from .fixtures import write_provisional_contract
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = REPO_ROOT / "model"
@@ -24,7 +23,11 @@ def cmd_download(args) -> None:
 
 def cmd_prepare(args) -> None:
     from .prepare import prepare
-    rows = prepare(RAW_DIR, PREPARED_DIR, use_ccsn=not args.no_ccsn)
+    embed = None
+    if not args.no_embed:
+        from .embeddings import mobilenet_embedder
+        embed = mobilenet_embedder()
+    rows = prepare(RAW_DIR, PREPARED_DIR, use_ccsn=not args.no_ccsn, embed=embed)
     print(f"prepared {len(rows)} images into {PREPARED_DIR}")
 
 
@@ -64,14 +67,16 @@ def cmd_evaluate(args) -> None:
 
 def cmd_fixtures(args) -> None:
     from .config import load_config
-    from .fixtures import make_image_fixtures
+    from .fixtures import make_image_fixtures, write_contract_fixtures
     from .labels import read_labels
     from .prepare import read_manifest
     from .tflite_runner import TFLiteClassifier
+    labels, config = read_labels(MODEL_DIR / "labels.json"), load_config(MODEL_DIR / "recognizer_config.json")
+    write_contract_fixtures(MODEL_DIR, labels, config)
     make_image_fixtures(read_manifest(PREPARED_DIR / "manifest.csv"), PREPARED_DIR,
-                        TFLiteClassifier(MODEL_DIR / "cloud_classifier.tflite"), read_labels(MODEL_DIR / "labels.json"),
-                        load_config(MODEL_DIR / "recognizer_config.json"), MODEL_DIR / "fixtures")
-    print(f"wrote image and tensor fixtures to {MODEL_DIR / 'fixtures'}")
+                        TFLiteClassifier(MODEL_DIR / "cloud_classifier.tflite"), labels, config,
+                        MODEL_DIR / "fixtures", raw_dir=RAW_DIR)
+    print(f"wrote decision, smoothing, image and tensor fixtures to {MODEL_DIR / 'fixtures'}")
 
 
 def cmd_card(args) -> None:
@@ -97,11 +102,8 @@ def cmd_globe_eval(args) -> None:
 
 
 def cmd_contract(args) -> None:
-    labels, config = list(ALL_LABELS), RecognizerConfig()
-    write_labels(labels, MODEL_DIR / "labels.json")
-    save_config(config, MODEL_DIR / "recognizer_config.json")
-    write_contract_fixtures(MODEL_DIR, labels, config)
-    print(f"wrote contract files to {MODEL_DIR}")
+    write_provisional_contract(MODEL_DIR)
+    print(f"wrote decision/smoothing fixtures to {MODEL_DIR / 'fixtures'} (labels and config kept if present)")
 
 
 def main() -> None:
@@ -113,6 +115,8 @@ def main() -> None:
         .set_defaults(func=cmd_download)
     prepare_parser = commands.add_parser("prepare", help="normalize raw data into training/data/prepared")
     prepare_parser.add_argument("--no-ccsn", action="store_true", help="leave CCSN out (drops the contrail class)")
+    prepare_parser.add_argument("--no-embed", action="store_true",
+                                help="skip look-alike neighbour detection (faster, weaker duplicate grouping)")
     prepare_parser.set_defaults(func=cmd_prepare)
     commands.add_parser("train", help="fine-tune the model into training/artifacts").set_defaults(func=cmd_train)
     commands.add_parser("export", help="convert the trained model to model/cloud_classifier.tflite") \

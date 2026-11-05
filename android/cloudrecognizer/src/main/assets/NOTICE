@@ -1,0 +1,33 @@
+Cloud Recognizer
+================
+
+The bundled model (model/cloud_classifier.tflite) was trained on, and the test
+fixtures include, material from the following sources.
+
+IMGW-PIB cloud atlas sample
+  Institute of Meteorology and Water Management – National Research Institute (Poland)
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  Kopeć, S., Duniec, G., Bochenek, B., Figurski, M. (2024). Artificial neural networks
+  in automatic image classifications of cloud from ground based observations using
+  deep learning models. Quarterly Journal of the Royal Meteorological Society.
+  doi:10.1002/qj.4865
+  Used for training. The photos in model/fixtures/images/ named after cloud types
+  (and the tensors derived from them) are taken from this dataset, resized.
+
+CCSN — Cirrus Cumulus Stratus Nimbus ground-based cloud dataset
+  License: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/CADDPD)
+  Zhang, J., Liu, P., Zhang, F., Song, Q. (2018). CloudNet: Ground-based cloud
+  classification with deep convolutional neural network. Geophysical Research
+  Letters, 45, 8665–8672. doi:10.1029/2018GL077787
+  Used for training only; no images are redistributed.
+
+Open Images Dataset V7 (validation images used as "not sky" examples)
+  Images: CC BY 2.0 (as listed by the dataset); annotations: CC BY 4.0
+  Used for training only; no images are redistributed.
+
+Keras Applications MobileNetV3Large ImageNet weights
+  License: Apache License 2.0
+  The model is fine-tuned from these weights.
+
+Evaluation only (nothing redistributed): NASA GLOBE Observer / CLOUD GAZE
+  (Zooniverse, The GLOBE Program, NASA Langley Research Center), labels CC BY 4.0.

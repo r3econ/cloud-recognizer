@@ -3,10 +3,12 @@ import csv
 import json
 import logging
 import random
+import re
 from collections import defaultdict
 from dataclasses import astuple, dataclass, fields
 from pathlib import Path
-from typing import Iterator, Sequence
+from datetime import datetime, timedelta
+from typing import Callable, Iterable, Iterator, Sequence
 
 import imagehash
 import numpy as np
@@ -14,7 +16,7 @@ from PIL import Image
 from sklearn.model_selection import StratifiedGroupKFold
 
 from .labels import ALL_LABELS, NOT_SKY
-from .preprocess import load_upright
+from .preprocess import load_upright, to_model_input
 from .sources import CCSN_CODE_TO_LABEL, IMGW_FOLDER_TO_LABEL
 
 log = logging.getLogger(__name__)
@@ -22,6 +24,12 @@ log = logging.getLogger(__name__)
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MAX_SHORT_SIDE = 320
 JPEG_QUALITY = 92
+BURST_WINDOW = timedelta(minutes=10)
+NEIGHBOUR_WINDOW = timedelta(hours=3)
+NEIGHBOUR_SIMILARITY = 0.9  # cosine of mean-centred ImageNet features; calibrated on the real data
+CCSN_SEQUENCE_GAP = 2
+IMGW_NAME = re.compile(r"^(\d{12})_\d+")
+CCSN_NAME = re.compile(r"^([A-Za-z]+)-N(\d+)$")
 N_FOLDS = 7  # fold 0 → test, fold 1 → val, folds 2–6 → train (~14 / 14 / 72 %)
 
 
@@ -83,8 +91,12 @@ def _popcount64(x: np.ndarray) -> np.ndarray:
     return np.unpackbits(x.view(np.uint8).reshape(-1, 8), axis=1).sum(axis=1)
 
 
-def assign_groups(hashes: Sequence[int], max_distance: int = 6, chunk: int = 512) -> list[int]:
-    """Union-find over 64-bit perceptual hashes; images within `max_distance` bits share a group."""
+def assign_groups(hashes: Sequence[int], max_distance: int = 6, chunk: int = 512,
+                  extra_links: Iterable[tuple[int, int]] = ()) -> list[int]:
+    """Union-find over 64-bit perceptual hashes; images within `max_distance` bits share a group.
+
+    `extra_links` are index pairs known to be the same scene (bursts, look-alikes).
+    """
     n = len(hashes)
     parent = list(range(n))
 
@@ -106,8 +118,67 @@ def assign_groups(hashes: Sequence[int], max_distance: int = 6, chunk: int = 512
                 a, b = find(i), find(i + 1 + int(j))
                 if a != b:
                     parent[max(a, b)] = min(a, b)
+    for i, j in extra_links:
+        a, b = find(i), find(j)
+        if a != b:
+            parent[max(a, b)] = min(a, b)
     roots, numbering = [find(i) for i in range(n)], {}
     return [numbering.setdefault(r, len(numbering)) for r in roots]
+
+
+def _imgw_capture_time(rel_path: str) -> datetime | None:
+    """IMGW file names start with the capture time as MMDDYYHHMMSS."""
+    match = IMGW_NAME.match(Path(rel_path).stem.removeprefix("imgw_"))
+    if not match:
+        return None
+    try:
+        return datetime.strptime(match.group(1), "%m%d%y%H%M%S")
+    except ValueError:
+        return None
+
+
+def burst_links(paths: Sequence[str], sources: Sequence[str],
+                window: timedelta = BURST_WINDOW) -> list[tuple[int, int]]:
+    """Links IMGW photos taken within `window` of each other (consecutive shots of one sky)."""
+    timed = sorted((t, i) for i, (p, s) in enumerate(zip(paths, sources))
+                   if s == "imgw" and (t := _imgw_capture_time(p)) is not None)
+    return [(a, b) for (ta, a), (tb, b) in zip(timed, timed[1:]) if tb - ta <= window]
+
+
+def _ccsn_sequence(rel_path: str) -> tuple[str, int] | None:
+    match = CCSN_NAME.match(Path(rel_path).stem.removeprefix("ccsn_"))
+    return (match.group(1), int(match.group(2))) if match else None
+
+
+def neighbour_links(paths: Sequence[str], sources: Sequence[str], embeddings: np.ndarray,
+                    threshold: float = NEIGHBOUR_SIMILARITY) -> list[tuple[int, int]]:
+    """Links photos that are neighbours *and* look alike: likely the same scene shot twice.
+
+    Neighbours: IMGW photos taken within NEIGHBOUR_WINDOW of each other, CCSN files within
+    CCSN_SEQUENCE_GAP numbers in the same folder. Similarity alone isn't used, because all
+    featureless skies (clear, overcast) look alike and would chain into giant groups.
+    """
+    e = np.asarray(embeddings, dtype=np.float32)
+    e = e - e.mean(axis=0)
+    e = e / np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
+    alike = lambda i, j: float(e[i] @ e[j]) >= threshold  # noqa: E731
+    links = []
+    timed = sorted((t, i) for i, (p, s) in enumerate(zip(paths, sources))
+                   if s == "imgw" and (t := _imgw_capture_time(p)) is not None)
+    for a, (ta, i) in enumerate(timed):
+        for tb, j in timed[a + 1:]:
+            if tb - ta > NEIGHBOUR_WINDOW:
+                break
+            if alike(i, j):
+                links.append((i, j))
+    sequence = {key: i for i, (p, s) in enumerate(zip(paths, sources))
+                if s == "ccsn" and (key := _ccsn_sequence(p)) is not None}
+    for (code, number), i in sequence.items():
+        for gap in range(1, CCSN_SEQUENCE_GAP + 1):
+            j = sequence.get((code, number + gap))
+            if j is not None and alike(i, j):
+                links.append((i, j))
+    return links
 
 
 def split_groups(labels: Sequence[str], groups: Sequence[int], seed: int = 42) -> list[str]:
@@ -127,7 +198,11 @@ def split_groups(labels: Sequence[str], groups: Sequence[int], seed: int = 42) -
     return [names.get(fold_of_group[g], "train") for g in groups]
 
 
-def prepare(raw_dir: Path, out_dir: Path, *, use_ccsn: bool = True) -> list[ManifestRow]:
+Embedder = Callable[[list[np.ndarray]], np.ndarray]
+
+
+def prepare(raw_dir: Path, out_dir: Path, *, use_ccsn: bool = True, embed: Embedder | None = None) -> list[ManifestRow]:
+    """`embed` maps model-input tensors to feature vectors; look-alike photos then share a duplicate group."""
     skipped: list[dict] = []
     entries: list[tuple[str, str, str, int]] = []  # (relative path, label, source, phash)
     taken: set[str] = set()
@@ -147,7 +222,11 @@ def prepare(raw_dir: Path, out_dir: Path, *, use_ccsn: bool = True) -> list[Mani
         entries.append((rel, label, source, int(str(imagehash.phash(image)), 16)))
 
     entries.sort(key=lambda e: e[0])
-    groups = assign_groups([e[3] for e in entries])
+    links = burst_links([e[0] for e in entries], [e[2] for e in entries])
+    if embed is not None and entries:
+        embeddings = embed([to_model_input(load_upright(out_dir / e[0])) for e in entries])
+        links += neighbour_links([e[0] for e in entries], [e[2] for e in entries], embeddings)
+    groups = assign_groups([e[3] for e in entries], extra_links=links)
     splits = split_groups([e[1] for e in entries], groups) if entries else []
     rows = [ManifestRow(rel, label, source, g, s) for (rel, label, source, _), g, s in zip(entries, groups, splits)]
 

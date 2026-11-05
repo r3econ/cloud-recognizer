@@ -42,6 +42,14 @@ for f in "${MODEL_FILES[@]}"; do
   done
 done
 
+# The model card and attributions ship inside both packages (CC BY data requires attribution).
+for src in "$ROOT/model/MODEL_CARD.md" "$ROOT/NOTICE"; do
+  [[ -f "$src" ]] || continue
+  for d in "${MODEL_DESTS[@]}"; do
+    sync_file "$src" "$ROOT/$d/$(basename "$src")"
+  done
+done
+
 if [[ -d "$ROOT/model/fixtures" ]]; then
   for d in "${FIXTURE_DESTS[@]}"; do
     if [[ $CHECK == 1 ]]; then

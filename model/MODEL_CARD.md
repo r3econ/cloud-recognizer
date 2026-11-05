@@ -16,7 +16,7 @@ Classifies a photo of the sky into a cloud type, on the phone, with no network a
 - `clear_sky`: sky with no clouds
 - `not_sky`: anything that isn't sky
 
-Runtime settings (`recognizer_config.json`): minimum confidence 0.3, minimum mean brightness 12.0, smoothing window 1.0 s, top 3 answers.
+Runtime settings (`recognizer_config.json`): minimum confidence 0.35, minimum mean brightness 12.0, smoothing window 1.0 s, top 3 answers.
 
 ## Training data
 
@@ -48,28 +48,28 @@ Fine-tuned from Keras Applications `MobileNetV3Large` ImageNet weights, released
 
 ## Evaluation
 
-Held-out test split of 692 photos (near-duplicates never cross splits):
+Held-out test split of 692 photos. Exact duplicates, IMGW shots taken within 10 minutes, and look-alike neighbouring photos are kept in the same split; a few same-scene pairs that don't look alike to the feature extractor may still cross.
 
-- Top-1 accuracy: 61.8%
+- Top-1 accuracy: 60.4%
 - Top-3 accuracy: 85.0%
 
 | Label | Test photos | Top-1 |
 |---|---:|---:|
-| altocumulus | 48 | 39.6% |
-| altostratus | 44 | 29.5% |
-| cirrocumulus | 54 | 48.1% |
-| cirrostratus | 58 | 36.2% |
-| cirrus | 37 | 67.6% |
-| clear_sky | 18 | 100.0% |
-| contrail | 29 | 93.1% |
-| cumulonimbus | 52 | 53.8% |
-| cumulus | 43 | 58.1% |
-| nimbostratus | 55 | 60.0% |
-| not_sky | 142 | 98.6% |
-| stratocumulus | 66 | 56.1% |
-| stratus | 46 | 34.8% |
+| altocumulus | 49 | 24.5% |
+| altostratus | 44 | 34.1% |
+| cirrocumulus | 55 | 58.2% |
+| cirrostratus | 58 | 34.5% |
+| cirrus | 37 | 70.3% |
+| clear_sky | 17 | 100.0% |
+| contrail | 29 | 89.7% |
+| cumulonimbus | 51 | 51.0% |
+| cumulus | 43 | 65.1% |
+| nimbostratus | 54 | 38.9% |
+| not_sky | 143 | 97.9% |
+| stratocumulus | 66 | 57.6% |
+| stratus | 46 | 37.0% |
 
-Real phone photos (NASA GLOBE, 495 photos, coarser merged labels): hit rate 29.3%. Nimbostratus can't be scored there.
+Real phone photos (NASA GLOBE, 495 photos, coarser merged labels): hit rate 27.7%. Nimbostratus can't be scored there.
 
 See `eval/report.md` for the confusion matrix and the confidence-threshold table.
 

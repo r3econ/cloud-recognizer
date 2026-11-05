@@ -1,5 +1,7 @@
 import json
+from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from cloudrec.labels import ALL_LABELS, ordered_labels
@@ -106,3 +108,47 @@ def test_prepare_is_deterministic(tmp_path):
 def test_manifest_round_trip(tmp_path):
     rows = prepare(build_raw_tree(tmp_path / "raw", per_label=2), tmp_path / "out")
     assert read_manifest(tmp_path / "out/manifest.csv") == rows
+
+
+def test_assign_groups_applies_extra_links():
+    g = assign_groups([0b0, 0xFFFF_FFFF_FFFF_FFFF, 0xFFFF_0000_FFFF_0000], extra_links=[(0, 2)])
+    assert g[0] == g[2] != g[1]
+
+
+def test_imgw_burst_shots_share_group(tmp_path):
+    folder = tmp_path / "raw/imgw/samples/Cumulus"
+    folder.mkdir(parents=True)
+    noise_image(20).save(folder / "090922085225_1.jpg")  # 2022-09-09 08:52:25
+    noise_image(21).save(folder / "090922085725_2.jpg")  # 5 minutes later, different picture
+    noise_image(22).save(folder / "090922120000_3.jpg")  # hours later
+    rows = {r.path.rsplit("_", 1)[-1]: r for r in prepare(tmp_path / "raw", tmp_path / "out")}
+    assert rows["1.jpg"].group == rows["2.jpg"].group != rows["3.jpg"].group
+
+
+def test_similar_ccsn_sequence_neighbours_share_group(tmp_path):
+    for code, n in (("Cu", 1), ("Cu", 2), ("Cu", 9), ("St", 1)):
+        folder = tmp_path / f"raw/ccsn/CCSN/{code}"
+        folder.mkdir(parents=True, exist_ok=True)
+        noise_image(40 + n + len(code) * 10 + (code == "St") * 100).save(folder / f"{code}-N{n:03d}.jpg")
+
+    def fake_embed(tensors):  # path order: Cu-N001, Cu-N002, Cu-N009, St-N001; all three Cu look alike
+        assert len(tensors) == 4 and tensors[0].shape == (224, 224, 3)
+        return np.array([[1, 0, 0], [1, .02, 0], [1, 0, .01], [0, 1, 0]], np.float32)
+
+    rows = {Path(r.path).stem: r for r in prepare(tmp_path / "raw", tmp_path / "out", embed=fake_embed)}
+    assert rows["ccsn_Cu-N001"].group == rows["ccsn_Cu-N002"].group  # neighbours and alike
+    assert rows["ccsn_Cu-N009"].group != rows["ccsn_Cu-N001"].group  # alike but not a neighbour
+    assert rows["ccsn_St-N001"].group != rows["ccsn_Cu-N001"].group
+
+
+def test_similar_imgw_photos_within_hours_share_group(tmp_path):
+    for folder, name, seed in (("Cumulus", "090922085225_1", 50), ("Cumulus", "090922104344_2", 51),
+                               ("ClearSky", "090922230000_3", 52)):
+        (tmp_path / "raw/imgw/s" / folder).mkdir(parents=True, exist_ok=True)
+        noise_image(seed).save(tmp_path / "raw/imgw/s" / folder / f"{name}.jpg")
+
+    def fake_embed(tensors):  # path order: clear_sky/_3, cumulus/_1, cumulus/_2
+        return np.array([[0, 1], [1, 0], [1, .02]], np.float32)
+
+    rows = {Path(r.path).stem[-1]: r for r in prepare(tmp_path / "raw", tmp_path / "out", embed=fake_embed)}
+    assert rows["1"].group == rows["2"].group != rows["3"].group  # 1 h 51 min apart and alike

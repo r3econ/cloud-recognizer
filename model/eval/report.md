@@ -2,26 +2,26 @@
 
 Held-out test photos: 692
 
-- Top-1 accuracy: 61.8%
+- Top-1 accuracy: 60.4%
 - Top-3 accuracy: 85.0%
 
 ## Per class
 
 | Label | Photos | Top-1 |
 |---|---:|---:|
-| altocumulus | 48 | 39.6% |
-| altostratus | 44 | 29.5% |
-| cirrocumulus | 54 | 48.1% |
-| cirrostratus | 58 | 36.2% |
-| cirrus | 37 | 67.6% |
-| clear_sky | 18 | 100.0% |
-| contrail | 29 | 93.1% |
-| cumulonimbus | 52 | 53.8% |
-| cumulus | 43 | 58.1% |
-| nimbostratus | 55 | 60.0% |
-| not_sky | 142 | 98.6% |
-| stratocumulus | 66 | 56.1% |
-| stratus | 46 | 34.8% |
+| altocumulus | 49 | 24.5% |
+| altostratus | 44 | 34.1% |
+| cirrocumulus | 55 | 58.2% |
+| cirrostratus | 58 | 34.5% |
+| cirrus | 37 | 70.3% |
+| clear_sky | 17 | 100.0% |
+| contrail | 29 | 89.7% |
+| cumulonimbus | 51 | 51.0% |
+| cumulus | 43 | 65.1% |
+| nimbostratus | 54 | 38.9% |
+| not_sky | 143 | 97.9% |
+| stratocumulus | 66 | 57.6% |
+| stratus | 46 | 37.0% |
 
 ## Confidence threshold
 
@@ -29,17 +29,17 @@ Held-out test photos: 692
 
 | Threshold | Sky coverage | Answered accuracy | Not-sky rejected |
 |---:|---:|---:|---:|
-| 0.20 | 97.5% | 53.2% | 98.6% |
-| 0.25 | 92.9% | 54.8% | 98.6% |
-| 0.30 **(chosen)** | 82.5% | 58.1% | 98.6% |
-| 0.35 | 74.0% | 59.5% | 98.6% |
-| 0.40 | 66.4% | 61.4% | 99.3% |
-| 0.45 | 56.4% | 64.8% | 100.0% |
-| 0.50 | 48.4% | 68.0% | 100.0% |
-| 0.55 | 42.5% | 70.9% | 100.0% |
-| 0.60 | 36.7% | 74.3% | 100.0% |
-| 0.65 | 31.6% | 74.7% | 100.0% |
-| 0.70 | 26.5% | 78.1% | 100.0% |
+| 0.20 | 98.4% | 50.9% | 97.9% |
+| 0.25 | 95.3% | 52.4% | 98.6% |
+| 0.30 | 89.4% | 54.2% | 98.6% |
+| 0.35 **(chosen)** | 80.1% | 56.8% | 98.6% |
+| 0.40 | 71.6% | 59.8% | 98.6% |
+| 0.45 | 63.0% | 63.6% | 99.3% |
+| 0.50 | 57.0% | 66.1% | 99.3% |
+| 0.55 | 48.3% | 69.1% | 99.3% |
+| 0.60 | 42.6% | 70.1% | 99.3% |
+| 0.65 | 35.3% | 74.7% | 99.3% |
+| 0.70 | 30.4% | 77.2% | 100.0% |
 
 ![Confusion matrix](confusion_matrix.png)
 
@@ -47,23 +47,23 @@ Held-out test photos: 692
 
 495 NASA GLOBE citizen phone photos (5 could not be downloaded or read). GLOBE's labels merge some types, so an answer counts as right when it falls in any group the volunteers picked. Nimbostratus has no GLOBE group and can't be scored.
 
-- Hit rate: 29.3%
-- Answered "Point at the sky": 164
+- Hit rate: 27.7%
+- Answered "Point at the sky": 200
 
 | GLOBE group | Photos | Hit rate |
 |---|---:|---:|
-| altostratus/stratus | 165 | 13.9% |
-| cirrocumulus/altocumulus | 16 | 62.5% |
-| cirrus/cirrostratus | 63 | 58.7% |
-| clearsky | 135 | 38.5% |
+| altostratus/stratus | 165 | 19.4% |
+| cirrocumulus/altocumulus | 16 | 68.8% |
+| cirrus/cirrostratus | 63 | 33.3% |
+| clearsky | 135 | 35.6% |
 | cumulonimbus | 16 | 12.5% |
-| cumulus | 68 | 33.8% |
+| cumulus | 68 | 35.3% |
 | stratocumulus | 35 | 0.0% |
 
 | Direction | Photos | Hit rate |
 |---|---:|---:|
-| East | 93 | 23.7% |
-| North | 89 | 29.2% |
-| South | 108 | 27.8% |
-| Up | 82 | 35.4% |
-| West | 123 | 30.9% |
+| East | 93 | 22.6% |
+| North | 89 | 24.7% |
+| South | 108 | 21.3% |
+| Up | 82 | 45.1% |
+| West | 123 | 27.6% |

@@ -9,7 +9,7 @@ from cloudrec.fixtures import make_image_fixtures
 from cloudrec.labels import ALL_LABELS
 from cloudrec.pipeline import classify
 from cloudrec.prepare import prepare
-from cloudrec.preprocess import load_upright
+from cloudrec.preprocess import load_upright, to_model_input
 from cloudrec.tflite_runner import TFLiteClassifier
 from helpers import build_raw_tree
 
@@ -21,7 +21,8 @@ def fixtures_dir(tmp_path_factory, tiny_tflite):
     tmp = tmp_path_factory.mktemp("fx")
     rows = prepare(build_raw_tree(tmp / "raw", per_label=7, prefer_imgw=True), tmp / "prepared")
     out = tmp / "fixtures"
-    make_image_fixtures(rows, tmp / "prepared", TFLiteClassifier(tiny_tflite[1]), LABELS, CFG, out)
+    make_image_fixtures(rows, tmp / "prepared", TFLiteClassifier(tiny_tflite[1]), LABELS, CFG, out,
+                        raw_dir=tmp / "raw")
     return out
 
 
@@ -35,9 +36,26 @@ def entry(fixtures_dir, name):
 
 def test_image_fixtures_cover_imgw_labels_and_specials(fixtures_dir):
     files = {e["file"] for e in expected(fixtures_dir)}
-    assert {"cumulus.jpg", "clear_sky.jpg", "stratus.jpg", "cumulus_rot90.png", "synthetic_not_sky.png",
-            "black.png"} <= files
-    assert "contrail.jpg" not in files  # IMGW has no contrails
+    assert {"cumulus.png", "clear_sky.png", "stratus.png", "cumulus_rot90.png", "camera.png",
+            "synthetic_not_sky.png", "black.png"} <= files
+    assert "contrail.png" not in files  # IMGW has no contrails
+
+
+def test_photo_fixtures_are_lossless_png(fixtures_dir):
+    assert all(e["file"].endswith(".png") for e in expected(fixtures_dir))
+
+
+def test_camera_sized_fixture(fixtures_dir):
+    assert Image.open(fixtures_dir / "images/camera.png").size == (960, 720)
+    assert entry(fixtures_dir, "camera.png")["rotationDegreesClockwise"] == 0
+
+
+def test_preprocessed_references_match_reference(fixtures_dir):
+    for e in expected(fixtures_dir):
+        ref = Image.open(fixtures_dir / "preprocessed" / e["preprocessed"])
+        assert ref.size == (224, 224) and "icc_profile" not in ref.info and "gamma" not in ref.info
+        tensor = to_model_input(load_upright(fixtures_dir / "images" / e["file"]), e["rotationDegreesClockwise"])
+        assert np.array_equal(np.asarray(ref), np.clip(np.rint(tensor), 0, 255).astype(np.uint8)), e["file"]
 
 
 def test_image_fixtures_reproduce(fixtures_dir, tiny_tflite):
@@ -73,7 +91,7 @@ def test_is_robust_rule():
 
 
 def test_rotated_fixture_matches_upright(fixtures_dir):
-    up, rot = entry(fixtures_dir, "cumulus.jpg"), entry(fixtures_dir, "cumulus_rot90.png")
+    up, rot = entry(fixtures_dir, "cumulus.png"), entry(fixtures_dir, "cumulus_rot90.png")
     assert rot["rotationDegreesClockwise"] == 90 and up["rotationDegreesClockwise"] == 0
     assert rot["topLabel"] == up["topLabel"]
     assert np.max(np.abs(np.array(rot["probabilities"]) - up["probabilities"])) < 0.02

@@ -2,7 +2,34 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from cloudrec.preprocess import load_upright, mean_brightness, to_model_input
+from cloudrec.preprocess import load_upright, mean_brightness, resize_rgb, to_model_input
+
+
+@pytest.mark.parametrize("src_size", [(640, 640), (1080, 1080), (300, 300), (150, 150)])
+def test_resize_matches_pil_bilinear_within_rounding(src_size):
+    """The pinned resampler is PIL BILINEAR's tent filter, kept in float (PIL rounds each pass to uint8)."""
+    rng = np.random.default_rng(1)
+    image = Image.fromarray(rng.integers(0, 256, (*src_size[::-1], 3), dtype=np.uint8))
+    ours = resize_rgb(np.asarray(image), 224)
+    pil = np.asarray(image.resize((224, 224), Image.BILINEAR), dtype=np.float32)
+    assert ours.dtype == np.float32 and ours.shape == (224, 224, 3)
+    assert np.max(np.abs(ours - pil)) <= 1.0
+
+
+def test_resize_keeps_constant_image_constant():
+    out = resize_rgb(np.full((1080, 1080, 3), 77, np.uint8), 224)
+    assert np.allclose(out, 77, atol=1e-4)
+
+
+def test_resize_same_size_is_identity():
+    pixels = np.random.default_rng(2).integers(0, 256, (224, 224, 3), dtype=np.uint8)
+    assert np.allclose(resize_rgb(pixels, 224), pixels, atol=1e-4)
+
+
+def test_to_model_input_uses_pinned_resize():
+    image = Image.fromarray(np.random.default_rng(3).integers(0, 256, (480, 640, 3), dtype=np.uint8))
+    square = np.asarray(image)[:, 80:560]  # crop offset (640 - 480) // 2 = 80
+    assert np.allclose(to_model_input(image), resize_rgb(square, 224), atol=1e-6)
 
 
 def banded(w, h, outer, inner, axis):

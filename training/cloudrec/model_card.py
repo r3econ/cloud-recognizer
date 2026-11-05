@@ -62,7 +62,9 @@ def render_model_card(prepare_report: dict, metrics: dict, globe: dict | None, l
         "Those weights were trained on ImageNet, whose images carry their own non-commercial research terms; "
         "SRF legal reviews this before a public release.", "",
         "## Evaluation", "",
-        f"Held-out test split of {metrics['n']} photos (near-duplicates never cross splits):", "",
+        f"Held-out test split of {metrics['n']} photos. Exact duplicates, IMGW shots taken within 10 minutes, and "
+        "look-alike neighbouring photos are kept in the same split; a few same-scene pairs that don't look "
+        "alike to the feature extractor may still cross.", "",
         f"- Top-1 accuracy: {_pct(metrics['top1'])}",
         f"- Top-3 accuracy: {_pct(metrics['top3'])}", "",
         "| Label | Test photos | Top-1 |", "|---|---:|---:|",
