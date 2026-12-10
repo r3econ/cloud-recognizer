@@ -7,7 +7,7 @@ import UIKit
 /// (`ObservableObject` because the package supports iOS 15; `@Observable` needs iOS 17.)
 @MainActor
 final class CloudCameraModel: ObservableObject {
-    @Published private(set) var overlay: Overlay = .pointAtSky
+    @Published private(set) var overlay: CloudCameraOverlay = .pointAtSky
     @Published private(set) var debugInfo: String?
     let camera = CameraSession()
     private var lifecycle = CameraLifecycle()

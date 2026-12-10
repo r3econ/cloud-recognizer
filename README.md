@@ -20,7 +20,15 @@ Add the repository in Xcode (File › Add Package Dependencies…), link
 ```swift
 import CloudRecognizerUI
 CloudCameraView()                                // SwiftUI; wrap in UIHostingController for UIKit
+
+CloudCameraView { overlay in                     // your own card: fonts, colours, layout
+    Text(overlay.title).font(.custom("Avenir Next", size: 24))
+}
 ```
+
+`overlay` is a `CloudCameraOverlay` (`.cloud`, `.maybe`, `.clearSky`, `.pointAtSky`, `.permissionNeeded`),
+with localized `title` and `secondary` lines. Handle `.permissionNeeded` with a link to Settings.
+`CloudCameraCard(overlay)` is the built-in card, for reuse inside yours.
 
 ```swift
 import CloudRecognizer

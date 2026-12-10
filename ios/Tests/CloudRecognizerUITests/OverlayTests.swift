@@ -10,9 +10,9 @@ import UIKit
         CloudPrediction(type: .altocumulus, confidence: 0.03),
     ])
     #expect(ResultPresenter.overlay(for: result, permission: .authorized) ==
-            .cloud(primary: OverlayLine(type: .cumulus, percent: 87),
-                   secondary: [OverlayLine(type: .stratocumulus, percent: 6), OverlayLine(type: .altocumulus, percent: 3)]))
-    #expect(OverlayText.line(OverlayLine(type: .cumulus, percent: 87)) == "Cumulus · 87%")
+            .cloud(primary: CloudCameraLine(type: .cumulus, percent: 87),
+                   secondary: [CloudCameraLine(type: .stratocumulus, percent: 6), CloudCameraLine(type: .altocumulus, percent: 3)]))
+    #expect(OverlayText.line(CloudCameraLine(type: .cumulus, percent: 87)) == "Cumulus · 87%")
 }
 
 @Test func presenterClearSky() {
@@ -49,7 +49,18 @@ import UIKit
         CloudPrediction(type: .nimbostratus, confidence: 0.14),
     ])
     #expect(ResultPresenter.overlay(for: result, permission: .authorized) ==
-            .maybe(primary: OverlayLine(type: .stratus, percent: 28),
-                   secondary: [OverlayLine(type: .altostratus, percent: 21), OverlayLine(type: .nimbostratus, percent: 14)]))
-    #expect(OverlayText.maybeLine(OverlayLine(type: .stratus, percent: 28)) == "Maybe Stratus · 28%")
+            .maybe(primary: CloudCameraLine(type: .stratus, percent: 28),
+                   secondary: [CloudCameraLine(type: .altostratus, percent: 21), CloudCameraLine(type: .nimbostratus, percent: 14)]))
+    #expect(OverlayText.maybeLine(CloudCameraLine(type: .stratus, percent: 28)) == "Maybe Stratus · 28%")
+}
+
+@Test func overlayTitleAndSecondaryForCustomCards() {
+    let primary = CloudCameraLine(type: .stratus, percent: 28), runnerUp = CloudCameraLine(type: .altostratus, percent: 21)
+    #expect(CloudCameraOverlay.cloud(primary: primary, secondary: [runnerUp]).title == "Stratus · 28%")
+    #expect(CloudCameraOverlay.maybe(primary: primary, secondary: [runnerUp]).title == "Maybe Stratus · 28%")
+    #expect(CloudCameraOverlay.maybe(primary: primary, secondary: [runnerUp]).secondary == [runnerUp])
+    #expect(CloudCameraOverlay.clearSky.title == "Clear sky" && CloudCameraOverlay.clearSky.secondary.isEmpty)
+    #expect(CloudCameraOverlay.pointAtSky.title == "Point at the sky")
+    #expect(CloudCameraOverlay.permissionNeeded.title == "Camera access is needed to recognize clouds.")
+    #expect(runnerUp.text == "Altostratus · 21%")
 }
