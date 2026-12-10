@@ -56,4 +56,4 @@ Extra labelled photos go in `training/data/raw/extra/<label id>/` (license recor
 
 ## Licenses
 
-Data and weight attributions: [`NOTICE`](NOTICE). Sources, evaluation and known limits: [model card](model/MODEL_CARD.md).
+Code: [MIT](LICENSE). Data, weights and LiteRT (Apache 2.0): [`NOTICE`](NOTICE). Sources, evaluation and known limits: [model card](model/MODEL_CARD.md).

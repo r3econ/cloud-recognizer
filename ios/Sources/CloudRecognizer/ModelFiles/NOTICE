@@ -29,5 +29,10 @@ Keras Applications MobileNetV3Large ImageNet weights
   License: Apache License 2.0
   The model is fine-tuned from these weights.
 
+LiteRT (TensorFlow Lite) C library 2.17.0
+  Copyright The TensorFlow Authors. License: Apache License 2.0
+  Linked into the iOS package from ios/Frameworks/TensorFlowLiteC.xcframework;
+  the full license text is in ios/Frameworks/TensorFlowLiteC-LICENSE.
+
 Evaluation only (nothing redistributed): NASA GLOBE Observer / CLOUD GAZE
   (Zooniverse, The GLOBE Program, NASA Langley Research Center), labels CC BY 4.0.
