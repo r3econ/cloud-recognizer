@@ -33,7 +33,7 @@ def test_sync_check_detects_stale(tmp_path):
     assert run(repo).returncode == 0
     assert run(repo, "--check").returncode == 0
     assert (repo / "ios/Sources/CloudRecognizer/ModelFiles/cloud_classifier.tflite").read_bytes() == b"tflite"
-    assert (repo / "android/cloudrecognizer/src/main/assets/labels.json").exists()
+    assert (repo / "android/cloudrecognizer/src/main/assets/cloudrecognizer/labels.json").exists()
     assert (repo / "ios/Tests/CloudRecognizerTests/Fixtures/tensors/a.png").exists()
     assert (repo / "android/cloudrecognizer/src/test/resources/fixtures/decision_cases.json").exists()
     assert (repo / "android/cloudrecognizer/src/androidTest/assets/fixtures/tensors/a.png").exists()
@@ -51,7 +51,7 @@ def test_sync_tolerates_missing_model_file(tmp_path):
 def test_sync_ships_model_card_and_notice(tmp_path):
     repo = make_repo(tmp_path)
     assert run(repo).returncode == 0
-    for dest in ("ios/Sources/CloudRecognizer/ModelFiles", "android/cloudrecognizer/src/main/assets"):
+    for dest in ("ios/Sources/CloudRecognizer/ModelFiles", "android/cloudrecognizer/src/main/assets/cloudrecognizer"):
         assert (repo / dest / "MODEL_CARD.md").read_text() == "# card"
         assert (repo / dest / "NOTICE").read_text() == "notice"
     (repo / "NOTICE").write_text("changed")
