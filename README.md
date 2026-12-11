@@ -10,6 +10,7 @@ model, no network access.
 | [`android/`](android/) | Model assets and test fixtures for the Android library (library code not written yet) |
 | [`training/`](training/) | Python 3.12 pipeline that builds the model |
 | [`model/`](model/) | The model, labels, runtime config, model card and evaluation |
+| [`docs/`](docs/) | [`how-it-works.html`](docs/how-it-works.html): how it all works, from training photos to the app, in simple German |
 
 ## iOS
 

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wolkenerkennung einfach erklärt</title>
+<meta name="claude:search" content="Eine Erklärseite in einfachem Deutsch: wie ein Bildmodell lernt, Wolkenarten zu erkennen, und wie es danach in eine Handy-App kommt. Ein grosses Ablaufbild auf himmelblauem Grund zeigt die Stationen von der Fotosammlung über Training, Verkleinern und Prüfen bis zur Kamera in der App. Darunter folgen Balken mit Fotozahlen und Trefferquoten und eine Handy-Skizze. Auch bekannt als Machine-Learning-Pipeline oder TensorFlow-Lite-Erklärung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Figtree:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer, calm and friendly, simple Swiss German
+   IDEA a weather service's explainer card: a forecast's sky band with a route of stations from photo pile to phone
+   PICTURE the whole route drawn large on the sky: two zones (once on the computer, every time on the phone), a dot travelling along
+   COLOUR sky blue band, white paper, navy ink, signal coral for the one thing that matters
+   TYPE Figtree 800 titles + Atkinson Hyperlegible text, a face made for easy reading
+   LAYOUT title and lead across the top of the band, route beneath at full width; sections below as text beside a graphic, stacked on phones */
+:root{color-scheme:light dark;--sky:light-dark(#1c78c9,#0f355e);--sky2:light-dark(#4d9fe3,#174a7c);--paper:light-dark(#ffffff,#0d1520);--ink:light-dark(#0b2545,#e7eef7);--mut:light-dark(#4b5f78,#a3b5ca);--pale:light-dark(#eef5fc,#132233);--line:light-dark(#cddcec,#26394f);--hot:light-dark(#d9381e,#ff7a5f);--bar:light-dark(#1c78c9,#5aa8e8);--card:light-dark(#ffffff,#18293c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Figtree,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+a{color:inherit}
+code{font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff}
+.hero .lead{max-width:64ch;font-size:clamp(17px,1.6vw,19px);margin:14px 0 0}
+.route{position:relative;margin-top:clamp(18px,3vw,32px);height:220px}
+.route svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.route a:focus-visible circle.st{stroke:#ffd84a;stroke-width:4}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--paper)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll a{flex:none;text-decoration:none;padding:10px 12px;border-radius:999px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--pale);outline:2px solid var(--bar)}
+section.band{border-bottom:1px solid var(--line)}
+section.alt{background:var(--pale)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.txt p,.txt ul{margin:12px 0 0;max-width:62ch}
+.txt ul{padding-left:1.2em}
+.txt li{margin:6px 0}
+.cap{font-size:14px;color:var(--mut);margin:10px 0 0}
+.bars{display:grid;gap:7px;margin:12px 0 0;padding:0;list-style:none}
+.bar{display:grid;grid-template-columns:9.6em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--bar);border-radius:7px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px 24px;margin:18px 0 4px}
+.big strong{display:block;font:800 clamp(36px,4.6vw,48px)/1 Figtree,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.big span{display:block;font-size:15px;color:var(--mut);margin-top:6px;line-height:1.35}
+.big .hot strong{color:var(--hot)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.pick td{font-weight:700;color:var(--hot)}
+.split{display:flex;height:52px;border-radius:12px;overflow:hidden;margin-top:12px}
+.split div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.legend{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;align-items:baseline}
+.legend i{width:14px;height:14px;border-radius:4px;display:block;transform:translateY(2px)}
+.phases{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.stack{display:grid;gap:4px;margin-top:10px}
+.stack span{height:18px;border-radius:5px;background:var(--line)}
+.stack span.on{background:var(--bar)}
+.stack span.head{height:auto;background:var(--hot);color:#fff;font-size:14px;font-weight:700;padding:4px 8px;line-height:1.3}
+.stack span.foot{height:auto;background:none;color:var(--mut);font-size:14px;padding:2px 0 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:14px}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.meter{margin-top:14px}
+.meter .t{height:22px;border-radius:11px;background:var(--line);overflow:hidden}
+.meter .t i{display:block;height:100%;width:58%;background:var(--bar)}
+.meter .l{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-top:6px}
+.flow{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.flow .arr{font-size:28px;color:var(--mut);text-align:center}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.flow .arr{transform:rotate(90deg)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.card li code{font-weight:700;font-size:14px}
+.dest{display:grid;gap:12px}
+.steps{display:grid;gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:12px;align-items:baseline}
+.steps b{font-family:Figtree,system-ui,sans-serif;font-size:18px;color:var(--bar)}
+.phone{display:grid;justify-items:center}
+.phone svg{width:100%;max-width:270px;height:auto}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 4px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack-t td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack-t td::before{content:attr(data-l);color:var(--mut)}.bar{grid-template-columns:8.4em minmax(0,1fr) 4em}.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+<header class="hero band">
+  <div class="wrap">
+    <h1>Wie die App Wolken erkennt</h1>
+    <p class="lead">Ein kleines Rechenmodell hat an 4841 Fotos gelernt, wie Wolken aussehen. Danach wurde es auf rund 6 MB verkleinert und steckt nun in einem App-Paket. Auf dem Handy erkennt es Wolken direkt in der Kamera, ohne Internet. So läuft das, Schritt für Schritt.</p>
+    <div class="route" id="route" role="img" aria-label="Ablauf in sieben Stationen: Fotos sammeln, aufteilen, trainieren, verkleinern, prüfen und ins Paket legen passiert einmal auf dem Computer. Die Erkennung in der App passiert jedes Mal auf dem Handy."><svg></svg></div>
+  </div>
+</header>
+<nav class="scroll" aria-label="Abschnitte">
+  <a href="#fotos">Fotos</a><a href="#aufteilen">Aufteilen</a><a href="#trainieren">Trainieren</a><a href="#verkleinern">Verkleinern</a><a href="#pruefen">Prüfen</a><a href="#paket">Ins Paket</a><a href="#app">In der App</a>
+</nav>
+<main>
+<section class="band" id="fotos"><div class="wrap two">
+  <div class="txt">
+    <h2>Fotos sammeln: 4841 Bilder mit Namen</h2>
+    <p>Ein Modell lernt aus Beispielen. Darum braucht es viele Fotos, auf denen schon steht, was zu sehen ist. Die Fotos kommen aus drei frei nutzbaren Sammlungen.</p>
+    <p>Das Modell kennt 13 Antworten: elf Wolkenarten, «Klarer Himmel» und «Kein Himmel». Die 1000 Fotos ohne Himmel (Häuser, Tiere, Essen und so weiter) sind wichtig. Daran lernt das Modell zu sagen: «Das ist gar kein Himmel.»</p>
+    <div class="scroll"><table class="stack-t">
+      <thead><tr><th>Sammlung</th><th class="n">Fotos</th><th>Lizenz</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Sammlung">CCSN, Wolken-Datensatz aus der Forschung (2018)</td><td class="n" data-l="Fotos">2543</td><td data-l="Lizenz">CC0, frei</td></tr>
+        <tr><td data-l="Sammlung">Wolkenatlas des polnischen Wetterdienstes IMGW, von Fachleuten bestimmt</td><td class="n" data-l="Fotos">1298</td><td data-l="Lizenz">CC BY 4.0, Quelle nennen</td></tr>
+        <tr><td data-l="Sammlung">Open Images: Alltagsfotos ohne Himmel</td><td class="n" data-l="Fotos">1000</td><td data-l="Lizenz">CC BY 2.0, nur zum Lernen</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h3>Fotos je Antwort</h3>
+    <ul class="bars" id="countBars"></ul>
+    <p class="cap">Pro Wolkenart sind es rund 350 Fotos. Für ein Modell ist das wenig.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="aufteilen"><div class="wrap two">
+  <div class="txt">
+    <h2>Aufteilen: Lernen und Prüfen getrennt</h2>
+    <p>Zuerst werden alle Fotos gleich gemacht: aufrecht gedreht und verkleinert, die kurze Seite höchstens 320 Pixel.</p>
+    <p>Dann kommen sie in drei Töpfe. In jedem Topf sind alle Arten etwa gleich stark vertreten.</p>
+    <p>Wichtig: Fotos aus derselben Serie bleiben im selben Topf. Das sind doppelte Fotos, Aufnahmen innerhalb von 10 Minuten am selben Ort und Fotos, die sich sehr ähnlich sehen. Sonst würde die Prüfung Bilder abfragen, die das Modell praktisch schon kennt. Das Ergebnis sähe dann besser aus, als es ist.</p>
+  </div>
+  <div>
+    <div class="split" aria-hidden="true"><div style="flex:72;background:#1c78c9">72 %</div><div style="flex:14;background:#0b2545">14 %</div><div style="flex:14;background:var(--hot)">14 %</div></div>
+    <ul class="legend">
+      <li><i style="background:#1c78c9"></i><span><b>Lernen, 72 %.</b> Aus diesen Fotos lernt das Modell.</span></li>
+      <li><i style="background:#0b2545"></i><span><b>Zwischenprüfung, 14 %.</b> Zeigt nach jeder Runde, ob das Modell besser wird.</span></li>
+      <li><i style="background:var(--hot)"></i><span><b>Schlussprüfung, 14 %.</b> 692 Fotos, erst ganz am Ende benutzt. Daher kommen die Trefferquoten weiter unten.</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="trainieren"><div class="wrap two">
+  <div class="txt">
+    <h2>Trainieren: ein fertiges Bildmodell lernt dazu</h2>
+    <p>Wir fangen nicht bei null an. Die Grundlage ist MobileNetV3, ein bekanntes Bildmodell für Handys. Es hat schon an rund 1,2 Millionen Alltagsfotos gelernt, Kanten, Formen und Muster zu erkennen. Wir bringen ihm nur noch bei, welche Muster zu welcher Wolke gehören.</p>
+    <p>Dafür bekommt es oben eine neue Stufe mit 13 Ausgängen, einen pro Antwort. Das Training läuft in zwei Phasen:</p>
+    <ul>
+      <li><b>Phase 1:</b> Nur die neue Stufe lernt. Das alte Wissen bleibt unverändert.</li>
+      <li><b>Phase 2:</b> Auch die oberen 40 % des Bildmodells dürfen sich anpassen, mit kleineren Schritten.</li>
+    </ul>
+    <p>Drei Tricks helfen. Jedes Foto wird in jeder Runde etwas anders gezeigt: anderer Ausschnitt, gespiegelt, heller oder dunkler. So lernt das Modell Wolken und nicht einzelne Fotos auswendig. Seltene Arten zählen beim Lernen mehr. Und wird die Zwischenprüfung 6 Runden lang nicht besser, hört das Training auf und behält den besten Stand.</p>
+  </div>
+  <div>
+    <div class="phases">
+      <div><h3>Phase 1</h3><p class="cap">bis zu 25 Runden</p><div class="stack" data-learn="0"></div></div>
+      <div><h3>Phase 2</h3><p class="cap">bis zu 40 Runden</p><div class="stack" data-learn="4"></div></div>
+    </div>
+    <div class="keys"><span><i style="background:var(--hot)"></i>neue Stufe, lernt</span><span><i style="background:var(--bar)"></i>Bildmodell, lernt mit</span><span><i style="background:var(--line)"></i>bleibt, wie es ist</span></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="verkleinern"><div class="wrap two">
+  <div class="txt">
+    <h2>Verkleinern: eine Datei fürs Handy</h2>
+    <p>Das fertige Modell wird in ein Format für Handys umgewandelt: TensorFlow Lite, heute LiteRT genannt. Dabei werden alle gelernten Zahlen auf halbe Genauigkeit gekürzt. Die Datei wird so etwa halb so gross, und die Antworten bleiben praktisch gleich.</p>
+    <p>Heraus kommt <code>cloud_classifier.tflite</code>. Das Modell bekommt ein Quadrat von 224 × 224 Pixeln und gibt 13 Zahlen zurück. Zusammen ergeben sie 100 %: wie sicher das Modell bei jeder Antwort ist.</p>
+  </div>
+  <div>
+    <h3>Grösse der Modelldatei</h3>
+    <div class="meter"><div class="t"><i></i></div><div class="l"><b>rund 6 MB</b><span>Obergrenze 10 MB</span></div></div>
+    <p class="cap">Ist die Datei grösser als 10 MB, bricht der Export mit einem Fehler ab.</p>
+  </div>
+</div></section>
+
+<section class="band" id="pruefen"><div class="wrap">
+  <div class="two">
+    <div class="txt">
+      <h2>Prüfen: Wie oft hat das Modell recht?</h2>
+      <p>Die Schlussprüfung nimmt 692 Fotos, die das Modell nie gesehen hat. Das Modell gibt immer drei Tipps, der erste ist der sicherste.</p>
+      <div class="big">
+        <div><strong>60,4 %</strong><span>erster Tipp richtig</span></div>
+        <div><strong>85,0 %</strong><span>richtige Antwort unter den drei Tipps</span></div>
+        <div class="hot"><strong>27,7 %</strong><span>Treffer auf echten Handyfotos</span></div>
+      </div>
+      <p>Der härtere Test: 495 Handyfotos von Freiwilligen aus dem NASA-Programm GLOBE. Dort stimmt nur gut jede vierte Antwort. Bei 200 dieser Fotos meinte das Modell, es sei kein Himmel zu sehen. Am besten klappt es, wenn die Kamera steil nach oben zeigt: 45 % Treffer.</p>
+    </div>
+    <div>
+      <h3>Erster Tipp richtig, je Antwort</h3>
+      <ul class="bars" id="hitBars"></ul>
+      <p class="cap">Ähnliche Arten verwechselt das Modell oft, zum Beispiel Altocumulus und Cirrocumulus.</p>
+    </div>
+  </div>
+  <div class="two" style="margin-top:clamp(28px,4vw,48px)">
+    <div class="txt">
+      <h3>Ab wann gilt eine Antwort als sicher?</h3>
+      <p>Ist das Modell zu mindestens 35 % sicher, zeigt die App den Namen direkt. Darunter steht «Vielleicht» davor. Eine höhere Grenze macht die sicheren Antworten richtiger, aber es gibt weniger davon. 35 % ist der Kompromiss.</p>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Grenze</th><th class="n">Himmelsfotos ohne «Vielleicht»</th><th class="n">davon richtig</th></tr></thead>
+      <tbody id="thr"></tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="paket"><div class="wrap two">
+  <div class="txt">
+    <h2>Ins Paket: fünf Dateien für iOS und Android</h2>
+    <p>Das Ergebnis liegt im Ordner <code>model/</code>. Ein Skript, <code>scripts/sync_model.sh</code>, kopiert die Dateien in das iOS- und das Android-Paket. Mit <code>--check</code> meldet es, wenn eine Kopie nicht mehr stimmt.</p>
+    <p>Das Training schreibt auch Testfälle: Beispielbilder mit dem genauen Ergebnis jedes Schritts, vom Zuschneiden bis zur Entscheidung. Die Tests auf iOS und Android rechnen dieselben Bilder nach. Weicht ein Wert ab, schlägt der Test fehl. So erkennt das Handy dasselbe wie der Computer beim Training.</p>
+  </div>
+  <div class="flow">
+    <div class="card"><h3>model/</h3><ul>
+      <li><code>cloud_classifier.tflite</code><br>das Modell</li>
+      <li><code>labels.json</code><br>die 13 Antworten, in fester Reihenfolge</li>
+      <li><code>recognizer_config.json</code><br>Einstellungen: Grenze 35 %, 5 Bilder pro Sekunde, 3 Tipps</li>
+      <li><code>MODEL_CARD.md</code><br>Beschreibung und Grenzen</li>
+      <li><code>NOTICE</code><br>Quellen und Lizenzen</li>
+    </ul></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="dest">
+      <div class="card"><h3>iOS</h3><p class="cap" style="margin:0">Swift-Paket «CloudRecognizer» ab iOS 15, mit LiteRT 2.17 eingebaut. Dazu «CloudRecognizerUI», der fertige Kamerabildschirm.</p></div>
+      <div class="card"><h3>Android</h3><p class="cap" style="margin:0">Die Dateien liegen im Ordner <code>assets</code> bereit. Der Android-Code fehlt noch.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="app"><div class="wrap two">
+  <div class="txt">
+    <h2>In der App: was bei jedem Kamerabild passiert</h2>
+    <ul class="steps">
+      <li><b>Kamera</b><span>liefert bis zu 5 Bilder pro Sekunde.</span></li>
+      <li><b>Zuschneiden</b><span>Bild aufrecht drehen, ein Quadrat aus der Mitte nehmen und auf 224 × 224 Pixel verkleinern. Dabei auch die Helligkeit messen.</span></li>
+      <li><b>Rechnen</b><span>Das Modell gibt 13 Zahlen zurück, auf dem Handy, ohne Internet.</span></li>
+      <li><b>Glätten</b><span>Die App nimmt den Durchschnitt der letzten Sekunde. So springt die Anzeige nicht hin und her.</span></li>
+      <li><b>Entscheiden</b><span>Die Tabelle unten zeigt, was auf der Karte steht.</span></li>
+    </ul>
+    <div class="scroll"><table class="stack-t">
+      <thead><tr><th>Wenn …</th><th>steht auf der Karte</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Wenn …">das Bild sehr dunkel ist oder «Kein Himmel» vorne liegt</td><td data-l="Karte">«Richten Sie die Kamera auf den Himmel.»</td></tr>
+        <tr><td data-l="Wenn …">«Klarer Himmel» vorne liegt</td><td data-l="Karte">«Klarer Himmel»</td></tr>
+        <tr><td data-l="Wenn …">eine Wolke vorne liegt, mit mindestens 35 %</td><td data-l="Karte">«Cumulus · 87 %» und die zwei nächsten Tipps</td></tr>
+        <tr><td data-l="Wenn …">eine Wolke vorne liegt, mit weniger als 35 %</td><td data-l="Karte">«Vielleicht Cumulus · 28 %»</td></tr>
+        <tr><td data-l="Wenn …">die App die Kamera nicht benutzen darf</td><td data-l="Karte">eine Erklärung und «Einstellungen öffnen»</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <figure class="phone" style="margin:0">
+    <svg viewBox="0 0 240 480" role="img" aria-label="Handy mit Kamerabild eines Himmels mit Quellwolke. Unten eine weisse Karte mit dem Text Cumulus 87 Prozent und zwei weiteren Tipps.">
+      <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f86d6"/><stop offset="1" stop-color="#a9d2f3"/></linearGradient>
+      <g id="cl"><ellipse cx="0" cy="22" rx="66" ry="7" fill="#7fb0dc" opacity=".45"/><circle cx="-38" cy="4" r="20" fill="#fff"/><circle cx="-8" cy="-14" r="32" fill="#fff"/><circle cx="28" cy="-2" r="26" fill="#fff"/><circle cx="50" cy="10" r="14" fill="#fff"/><rect x="-56" y="4" width="112" height="18" rx="9" fill="#fff"/><path d="M-56 16 h112 v6 a9 9 0 0 1 -9 0 h-94 a9 9 0 0 1 -9 0z" fill="#dce9f5"/></g></defs>
+      <rect x="0" y="0" width="240" height="480" rx="36" fill="#0b2545"/>
+      <rect x="10" y="10" width="220" height="460" rx="28" fill="url(#sk)"/>
+      <text x="120" y="56" text-anchor="middle" fill="#fff" font-family="Figtree,system-ui,sans-serif" font-weight="700" font-size="17">Wolken erkennen</text>
+      <use href="#cl" transform="translate(126 200)"/>
+      <use href="#cl" transform="translate(58 118) scale(.42)"/>
+      <use href="#cl" transform="translate(196 286) scale(.32)"/>
+      <rect x="22" y="342" width="196" height="102" rx="16" fill="#fff"/>
+      <text x="38" y="376" fill="#0b2545" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="20">Cumulus · 87 %</text>
+      <text x="38" y="402" fill="#4b5f78" font-family="'Atkinson Hyperlegible',system-ui,sans-serif" font-size="14">Stratocumulus · 6 %</text>
+      <text x="38" y="424" fill="#4b5f78" font-family="'Atkinson Hyperlegible',system-ui,sans-serif" font-size="14">Altocumulus · 3 %</text>
+    </svg>
+    <figcaption class="cap">Beispielanzeige, die Prozentzahlen sind ausgedacht.</figcaption>
+  </figure>
+</div></section>
+
+</main>
+<footer class="band"><div class="wrap">Quellen: Modellbeschreibung <code>model/MODEL_CARD.md</code> und Auswertung <code>model/eval/report.md</code> im Repository r3econ/cloud-recognizer, Modellversion 1.0.0.</div></footer>
+<script>
+{
+const pct=v=>v.toFixed(1).replace('.',',')+' %';
+const counts=[['Kein Himmel',1000],['Stratocumulus',460],['Cirrostratus',407],['Nimbostratus',383],['Cirrocumulus',380],['Cumulonimbus',361],['Altocumulus',341],['Stratus',322],['Altostratus',306],['Cumulus',302],['Cirrus',259],['Kondensstreifen',200],['Klarer Himmel',120]];
+document.getElementById('countBars').innerHTML=counts.map(([n,v])=>`<li class="bar"><span>${n}</span><span class="t"><i style="width:${v/10}%"></i></span><b>${v}</b></li>`).join('');
+const hits=[['Klarer Himmel',100],['Kein Himmel',97.9],['Kondensstreifen',89.7],['Cirrus',70.3],['Cumulus',65.1],['Cirrocumulus',58.2],['Stratocumulus',57.6],['Cumulonimbus',51],['Nimbostratus',38.9],['Stratus',37],['Cirrostratus',34.5],['Altostratus',34.1],['Altocumulus',24.5]];
+document.getElementById('hitBars').innerHTML=hits.map(([n,v])=>`<li class="bar"><span>${n}</span><span class="t"><i style="width:${v}%"></i></span><b>${pct(v)}</b></li>`).join('');
+const thr=[[20,98.4,50.9],[35,80.1,56.8],[50,57,66.1],[70,30.4,77.2]];
+document.getElementById('thr').innerHTML=thr.map(([t,c,a])=>`<tr${t===35?' class="pick"':''}><td>${t} %${t===35?' (gewählt)':''}</td><td class="n">${pct(c)}</td><td class="n">${pct(a)}</td></tr>`).join('');
+for(const s of document.querySelectorAll('.stack')){const learn=+s.dataset.learn;let h='<span class="head">Neue Stufe: 13 Antworten</span>';for(let i=0;i<10;i++)h+=`<span class="${i<learn?'on':''}"></span>`;s.innerHTML=h+'<span class="foot">Bildmodell MobileNetV3, unten kommt das Foto hinein</span>';}
+const st=[{id:'fotos',t:'Fotos sammeln',s:'4841 Fotos',ic:'photos'},{id:'aufteilen',t:'Aufteilen',s:'3 Töpfe',ic:'split'},{id:'trainieren',t:'Trainieren',s:'2 Phasen',ic:'net'},{id:'verkleinern',t:'Verkleinern',s:'rund 6 MB',ic:'chip'},{id:'pruefen',t:'Prüfen',s:'692 Testfotos',ic:'check'},{id:'paket',t:'Ins Paket',s:'iOS und Android',ic:'box'},{id:'app',t:'In der App',s:'ohne Internet',ic:'phone'}];
+const N='#0b2545',B='#1c78c9',H='#d9381e',P='#cfe3f6';
+const sw=`stroke="${N}" stroke-width="2" stroke-linejoin="round"`;
+const icons={
+photos:`<rect x="-17" y="-13" width="24" height="18" rx="3" fill="${P}" ${sw} transform="rotate(-12)"/><rect x="-9" y="-6" width="26" height="20" rx="3" fill="#fff" ${sw}/><circle cx="1" cy="7" r="3.5" fill="${B}"/><circle cx="6" cy="4" r="5" fill="${B}"/><circle cx="11" cy="7" r="3.5" fill="${B}"/><rect x="1" y="6" width="10" height="4.5" fill="${B}"/>`,
+split:`<rect x="-18" y="-11" width="20" height="22" rx="3" fill="${B}"/><rect x="4" y="-11" width="6" height="22" rx="2" fill="${N}"/><rect x="12" y="-11" width="6" height="22" rx="2" fill="${H}"/>`,
+net:(()=>{const a=[[-14,-10],[-14,0],[-14,10]],b=[[0,-13],[0,-4],[0,5],[0,14]],c=[[14,0]];let l='';for(const p of a)for(const q of b)l+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${N}" stroke-width="1" opacity=".5"/>`;for(const q of b)l+=`<line x1="${q[0]}" y1="${q[1]}" x2="14" y2="0" stroke="${N}" stroke-width="1" opacity=".5"/>`;return l+[...a,...b].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${B}"/>`).join('')+`<circle cx="14" cy="0" r="5" fill="${H}"/>`})(),
+chip:`<path d="M-9 -15 h12 l7 7 v23 h-19z" fill="#fff" ${sw}/><path d="M3 -15 v7 h7" fill="none" ${sw}/><path d="M-21 0 h7 M-17 -4 l3 4 -3 4 M21 0 h-7 M17 -4 l-3 4 3 4" fill="none" stroke="${H}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+check:`<rect x="-15" y="-15" width="30" height="30" rx="7" fill="${B}"/><path d="M-8 0 l5 6 l11 -12" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+box:`<path d="M-16 -6 l16 -8 l16 8 v16 l-16 8 l-16 -8z" fill="${P}" ${sw}/><path d="M-16 -6 l16 8 l16 -8 M0 2 v16" fill="none" ${sw}/>`,
+phone:`<rect x="-11" y="-19" width="22" height="38" rx="5" fill="${N}"/><rect x="-8" y="-15" width="16" height="27" rx="2.5" fill="#5aa8e8"/><circle cx="-2" cy="-6" r="3" fill="#fff"/><circle cx="2" cy="-8" r="4" fill="#fff"/><rect x="-6" y="5" width="12" height="5" rx="1.5" fill="#fff"/>`};
+const fig=document.getElementById('route'),svg=fig.querySelector('svg');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dot=reduce?'':`<circle r="6" fill="${H}" stroke="#fff" stroke-width="2"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#rp"/></animateMotion></circle>`;
+const T=(x,y,s,o)=>`<text x="${x}" y="${y}" fill="#fff" font-family="'Atkinson Hyperlegible',system-ui,sans-serif" font-size="${o.size||15}" font-weight="${o.w||400}" text-anchor="${o.a||'start'}"${o.op?` opacity="${o.op}"`:''}>${s}</text>`;
+const draw=()=>{
+  const W=fig.clientWidth,vert=W<600,n=st.length;let h='',pos=[],Ht,zones;
+  if(vert){
+    const r=24,cx=16+r,gap=72;
+    pos=st.slice(0,6).map((_,i)=>[cx,62+i*gap]);
+    const zA=[4,30,W-8,pos[5][1]+r+16];
+    const zBl=zA[3]+30,cy6=zBl+16+r;
+    pos.push([cx,cy6]);Ht=cy6+r+18;
+    zones=`<rect x="${zA[0]}" y="${zA[1]}" width="${zA[2]-zA[0]}" height="${zA[3]-zA[1]}" rx="14" fill="#fff" fill-opacity=".10" stroke="#fff" stroke-opacity=".35"/>`+T(cx+r+14,20,'Einmal, am Computer',{w:700})+`<rect x="4" y="${zBl}" width="${W-12}" height="${Ht-4-zBl}" rx="14" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".5"/>`+T(cx+r+14,zBl-10,'Jedes Mal, auf dem Handy',{w:700});
+    h+=zones;
+    const d='M'+pos.map(p=>p.join(' ')).join(' L');
+    h+=`<path id="rp" d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="5 6"/>`+dot;
+    st.forEach((s,i)=>{const [x,y]=pos[i];h+=`<a href="#${s.id}" aria-label="${s.t}"><circle class="st" cx="${x}" cy="${y}" r="${r}" fill="#fff"/><g transform="translate(${x} ${y}) scale(.8)">${icons[s.ic]}</g>${T(x+r+14,y-2,s.t,{w:700,size:16})}${T(x+r+14,y+17,s.s,{size:14,op:.9})}</a>`});
+  }else{
+    const r=30,mx=Math.max(r+24,W/16),step=(W-2*mx)/6.35,cy=82,two=step<112;
+    pos=st.map((_,i)=>[mx+(i<6?i:5+1.35)*step,cy]);
+    Ht=cy+r+(two?82:62);
+    const a0=pos[0][0]-r-18,a1=pos[5][0]+r+18,b0=pos[6][0]-r-34,b1=pos[6][0]+r+34;
+    zones=`<rect x="${a0}" y="30" width="${a1-a0}" height="${Ht-34}" rx="16" fill="#fff" fill-opacity=".10" stroke="#fff" stroke-opacity=".35"/><rect x="${b0}" y="30" width="${b1-b0}" height="${Ht-34}" rx="16" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".5"/>`+T(a0+4,20,'Einmal, am Computer',{w:700})+T(b1-4,20,'Auf dem Handy',{w:700,a:'end'});
+    h+=zones;
+    h+=`<path id="rp" d="M${pos[0][0]} ${cy} H${pos[6][0]}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="5 6"/>`+dot;
+    st.forEach((s,i)=>{const [x,y]=pos[i];const words=s.t.split(' ');const lines=two&&words.length>1?[words.slice(0,-1).join(' '),words.at(-1)]:[s.t];let ty=y+r+24;let txt=lines.map((l,j)=>T(x,ty+j*18,l,{w:700,a:'middle',size:15})).join('');txt+=T(x,ty+lines.length*18+2,s.s,{size:14,a:'middle',op:.9});h+=`<a href="#${s.id}" aria-label="${s.t}"><circle class="st" cx="${x}" cy="${y}" r="${r}" fill="#fff"/><g transform="translate(${x} ${y})">${icons[s.ic]}</g>${txt}</a>`});
+  }
+  svg.setAttribute('viewBox',`0 0 ${W} ${Ht}`);
+  if(fig.style.height!==Ht+'px')fig.style.height=Ht+'px';
+  svg.innerHTML=h;
+};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+}
+</script>
+</body>
+</html>
