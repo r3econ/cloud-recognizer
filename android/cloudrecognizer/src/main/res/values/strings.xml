@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloudrecognizer_cloud_altocumulus" translatable="false">Altocumulus</string>
+    <string name="cloudrecognizer_cloud_altostratus" translatable="false">Altostratus</string>
+    <string name="cloudrecognizer_cloud_cirrocumulus" translatable="false">Cirrocumulus</string>
+    <string name="cloudrecognizer_cloud_cirrostratus" translatable="false">Cirrostratus</string>
+    <string name="cloudrecognizer_cloud_cirrus" translatable="false">Cirrus</string>
+    <string name="cloudrecognizer_cloud_contrail">Contrail</string>
+    <string name="cloudrecognizer_cloud_cumulonimbus" translatable="false">Cumulonimbus</string>
+    <string name="cloudrecognizer_cloud_cumulus" translatable="false">Cumulus</string>
+    <string name="cloudrecognizer_cloud_nimbostratus" translatable="false">Nimbostratus</string>
+    <string name="cloudrecognizer_cloud_stratocumulus" translatable="false">Stratocumulus</string>
+    <string name="cloudrecognizer_cloud_stratus" translatable="false">Stratus</string>
+</resources>

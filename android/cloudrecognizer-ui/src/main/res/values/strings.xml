@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Best guess when the model isn't sure; the number is its confidence. -->
+    <string name="cloudrecognizer_maybe_line">Maybe %1$s · %2$d%%</string>
+    <!-- Shown when the camera isn't pointed at the sky or no answer is confident enough. -->
+    <string name="cloudrecognizer_point_at_sky">Point at the sky</string>
+    <!-- Shown when the sky has no clouds. -->
+    <string name="cloudrecognizer_clear_sky">Clear sky</string>
+    <!-- Shown when camera permission was denied. -->
+    <string name="cloudrecognizer_permission_needed">Camera access is needed to recognize clouds.</string>
+    <!-- Button that opens the app's settings to allow camera access. -->
+    <string name="cloudrecognizer_open_settings">Open Settings</string>
+</resources>
