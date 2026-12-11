@@ -46,8 +46,9 @@ xcodebuild test -scheme CloudRecognizer-Package -destination "platform=iOS Simul
 
 ## Android
 
-Not on a Maven repository yet: run `./gradlew publishToMavenLocal` in `android/` (JDK 17+), add `mavenLocal()`,
-then depend on `ch.srf:cloudrecognizer-ui:0.1.0` (or `ch.srf:cloudrecognizer` alone for your own UI).
+Get it from [JitPack](https://jitpack.io): add `maven { url = uri("https://jitpack.io") }`, then depend on
+`com.github.r3econ.cloud-recognizer:cloudrecognizer-ui:<commit>` (or `:cloudrecognizer:` alone for your own UI).
+For a local build, run `./gradlew publishToMavenLocal` in `android/` (JDK 17+) and use `ch.srf:cloudrecognizer-ui:0.1.0`.
 The library declares the camera permission, as optional hardware, so Google Play doesn't filter the app.
 
 ```kotlin

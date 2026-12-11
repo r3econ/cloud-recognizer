@@ -49,9 +49,9 @@ dependencies {
 publishing {
     publications {
         register<MavenPublication>("release") {
-            groupId = "ch.srf"
+            groupId = System.getenv("GROUP") ?: "ch.srf"
             artifactId = "cloudrecognizer-ui"
-            version = "0.1.0"
+            version = System.getenv("VERSION") ?: "0.1.0"
             afterEvaluate { from(components["release"]) }
         }
     }
